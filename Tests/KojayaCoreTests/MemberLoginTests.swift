@@ -10,7 +10,7 @@ final class MemberLoginTests: XCTestCase {
     }
 
     func testMalformedEmails() {
-        for email in ["", "@", "agy@", "@example.org", "a b@example.org", "a@@example.org"] {
+        for email in ["", "@", "agy@", "@example.org", "a b@example.org", "a\nb@example.org", "a@@example.org"] {
             XCTAssertThrowsError(try MemberLogin(email: email, password: "demo")) {
                 XCTAssertEqual($0 as? LoginIssue, .invalidEmail)
             }

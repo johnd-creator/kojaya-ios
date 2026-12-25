@@ -1,76 +1,187 @@
 import SwiftUI
 
 struct MemberLoginView: View {
-    @State private var email = ""
-    @State private var password = ""
-    @State private var issue: String?
-    @State private var showingDemo = false
+    @StateObject private var viewModel: MemberLoginViewModel
+    @State private var scenario: SimulatedLoginScenario = .success
     @FocusState private var field: Field?
+    private let environmentBadge: String?
+    private let showsSimulationPicker: Bool
 
     private enum Field: Hashable { case email, password }
-    private let green = Color(red: 46 / 255, green: 125 / 255, blue: 50 / 255)
+
+    init(
+        service: any LoginService = SimulatedLoginService(),
+        environmentBadge: String? = nil,
+        showsSimulationPicker: Bool = true
+    ) {
+        _viewModel = StateObject(wrappedValue: MemberLoginViewModel(service: service))
+        self.environmentBadge = environmentBadge
+        self.showsSimulationPicker = showsSimulationPicker
+    }
 
     var body: some View {
         NavigationStack {
             Form {
                 Section {
-                    Label("Kojaya", systemImage: "leaf.fill")
-                        .font(.largeTitle.bold())
-                        .foregroundStyle(.green)
-                    Text("Demo offline · Gunakan data fiktif. Tidak ada data yang dikirim.")
-                        .foregroundStyle(.secondary)
+                    HStack(alignment: .center) {
+                        KojayaBrandLogo()
+                        if let environmentBadge {
+                            Spacer()
+                            Text(environmentBadge)
+                                .font(.caption.bold())
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 4)
+                                .background(Color.orange.opacity(0.18), in: Capsule())
+                                .foregroundStyle(.orange)
+                                .accessibilityLabel("Lingkungan \(environmentBadge)")
+                        }
+                    }
+                    Text(
+                        showsSimulationPicker
+                            ? "Demo offline · Gunakan data fiktif. Tidak ada data yang dikirim."
+                            : "Masuk menggunakan akun anggota terverifikasi."
+                    )
+                    .foregroundStyle(.secondary)
                 }
                 .listRowBackground(Color.clear)
 
                 Section("Masuk ke akun anggota") {
-                    TextField("Email", text: $email)
+                    TextField("Email", text: $viewModel.email)
                         .keyboardType(.emailAddress)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
+                        .disabled(viewModel.isLoading)
                         .focused($field, equals: .email)
                         .submitLabel(.next)
                         .onSubmit { field = .password }
-                    SecureField("Kata sandi", text: $password)
+                        .onChange(of: viewModel.email) { _, _ in
+                            viewModel.clearFieldIssue(for: .invalidEmail)
+                        }
+
+                    SecureField("Kata sandi", text: $viewModel.password)
+                        .disabled(viewModel.isLoading)
                         .focused($field, equals: .password)
                         .submitLabel(.go)
-                        .onSubmit(validate)
-                    if let issue {
-                        Label(issue, systemImage: "exclamationmark.circle")
+                        .onSubmit(submit)
+                        .onChange(of: viewModel.password) { _, _ in
+                            viewModel.clearFieldIssue(for: .missingPassword)
+                        }
+
+                    if let issueText = fieldIssueMessage {
+                        Label(issueText, systemImage: "exclamationmark.circle")
                             .foregroundStyle(.red)
                     }
                 }
 
-                Button(action: validate) {
-                    Text("Coba masuk").bold().frame(maxWidth: .infinity)
+                if showsSimulationPicker {
+                    Section("Skenario simulasi offline") {
+                        Picker("Hasil simulasi", selection: $scenario) {
+                            ForEach(SimulatedLoginScenario.allCases) { item in
+                                Text(item.title).tag(item)
+                            }
+                        }
+                        .disabled(viewModel.isLoading)
+                        .onChange(of: scenario) { _, newScenario in
+                            viewModel.updateService(SimulatedLoginService(scenario: newScenario))
+                        }
+                    }
+                }
+
+                if let failureMessage = viewModel.failureMessage {
+                    Section {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Label(failureMessage, systemImage: "exclamationmark.triangle.fill")
+                                .foregroundStyle(.red)
+                            Button("Coba lagi", action: retry)
+                                .buttonStyle(.bordered)
+                                .disabled(viewModel.isLoading)
+                        }
+                        .accessibilityElement(children: .contain)
+                    }
+                }
+
+                Button(action: submit) {
+                    if viewModel.isLoading {
+                        HStack(spacing: 8) {
+                            ProgressView()
+                                .tint(.white)
+                            Text("Memproses...")
+                                .bold()
+                        }
+                        .frame(maxWidth: .infinity)
+                    } else {
+                        Text("Coba masuk")
+                            .bold()
+                            .frame(maxWidth: .infinity)
+                    }
                 }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
-                .tint(green)
+                .tint(KojayaBrandColor.primaryGreen)
+                .disabled(viewModel.isLoading)
                 .listRowBackground(Color.clear)
             }
-            .alert("Format lolos pemeriksaan awal", isPresented: $showingDemo) {
-                Button("Tutup", role: .cancel) {}
+            .onChange(of: viewModel.fieldIssue) { _, issue in
+                switch issue {
+                case .invalidEmail:
+                    field = .email
+                case .missingPassword:
+                    field = .password
+                case nil:
+                    break
+                }
+            }
+            .onDisappear {
+                viewModel.cancel()
+            }
+            .alert(
+                "Simulasi berhasil",
+                isPresented: Binding(
+                    get: { viewModel.isShowingSuccess },
+                    set: { isPresented in
+                        if !isPresented {
+                            viewModel.dismissOutcome()
+                        }
+                    }
+                )
+            ) {
+                Button("Tutup", role: .cancel) {
+                    viewModel.dismissOutcome()
+                }
             } message: {
-                Text("Belum terhubung ke server. Tidak ada sesi yang dibuat.")
+                Text(
+                    showsSimulationPicker
+                        ? "Belum terhubung ke server. Tidak ada sesi yang dibuat."
+                        : "Token sesi telah disimpan dengan aman di perangkat ini."
+                )
             }
         }
     }
 
-    private func validate() {
-        do {
-            _ = try MemberLogin(email: email, password: password)
-            issue = nil
-            field = nil
-            password = ""
-            showingDemo = true
-        } catch LoginIssue.invalidEmail {
-            issue = "Periksa alamat email."
-            field = .email
-        } catch {
-            issue = "Isi kata sandi."
-            field = .password
+    private var fieldIssueMessage: String? {
+        switch viewModel.fieldIssue {
+        case .invalidEmail:
+            return "Periksa alamat email."
+        case .missingPassword:
+            return "Isi kata sandi."
+        case nil:
+            return nil
         }
+    }
+
+    private func submit() {
+        guard !viewModel.isLoading else { return }
+        field = nil
+        viewModel.submit()
+    }
+
+    private func retry() {
+        guard !viewModel.isLoading else { return }
+        field = nil
+        viewModel.retry()
     }
 }
 
-#Preview { MemberLoginView() }
+#Preview {
+    MemberLoginView(service: SimulatedLoginService())
+}

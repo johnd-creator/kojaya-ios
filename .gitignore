@@ -18,3 +18,5 @@ xcuserdata/
 *.p12
 GoogleService-Info.plist
 Secrets.*
+.local-assets/
+Kojaya/GeneratedAssets/

@@ -1,11 +1,11 @@
 import Foundation
 
-enum LoginIssue: Error, Equatable {
+enum LoginIssue: Error, Equatable, Sendable {
     case invalidEmail
     case missingPassword
 }
 
-struct MemberLogin: Encodable {
+struct MemberLogin: Encodable, Equatable, Sendable {
     let email: String
     let password: String
     let app = "member"

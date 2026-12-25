@@ -4,7 +4,7 @@ import SwiftUI
 struct KojayaApp: App {
     var body: some Scene {
         WindowGroup {
-            MemberLoginView()
+            MemberLoginView(service: SimulatedLoginService())
         }
     }
 }
