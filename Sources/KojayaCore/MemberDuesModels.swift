@@ -6,7 +6,8 @@ struct MemberInvoice: Identifiable, Decodable, Equatable, Sendable {
     let period: String?
     let amount: Decimal
     let paidAmount: Decimal
-    let remainingAmount: Decimal
+    /// Remaining amount supplied directly by the backend (never computed on iOS).
+    let remainingAmount: Decimal?
     let dueDate: String?
     let status: String
     let contributionType: SavingsContributionType?
@@ -27,7 +28,7 @@ struct MemberInvoice: Identifiable, Decodable, Equatable, Sendable {
         period: String? = nil,
         amount: Decimal,
         paidAmount: Decimal = 0,
-        remainingAmount: Decimal,
+        remainingAmount: Decimal?,
         dueDate: String? = nil,
         status: String,
         contributionType: SavingsContributionType? = nil
@@ -48,7 +49,7 @@ struct MemberInvoice: Identifiable, Decodable, Equatable, Sendable {
         period = try container.decodeIfPresent(String.self, forKey: .period)
         amount = try container.decode(ExactDecimal.self, forKey: .amount).value
         paidAmount = try container.decodeIfPresent(ExactDecimal.self, forKey: .paidAmount)?.value ?? 0
-        remainingAmount = try container.decodeIfPresent(ExactDecimal.self, forKey: .remainingAmount)?.value ?? (amount - paidAmount)
+        remainingAmount = try container.decodeIfPresent(ExactDecimal.self, forKey: .remainingAmount)?.value
         dueDate = try container.decodeIfPresent(String.self, forKey: .dueDate)
         status = try container.decodeIfPresent(String.self, forKey: .status) ?? "UNPAID"
         contributionType = try container.decodeIfPresent(SavingsContributionType.self, forKey: .contributionType)
@@ -97,6 +98,20 @@ struct MemberInvoicePage: Decodable, Equatable, Sendable {
         case perPage = "per_page"
         case total
         case meta
+    }
+
+    init(
+        data: [MemberInvoice],
+        currentPage: Int = 1,
+        lastPage: Int = 1,
+        perPage: Int = 15,
+        total: Int? = nil
+    ) {
+        self.data = data
+        self.currentPage = currentPage
+        self.lastPage = lastPage
+        self.perPage = perPage
+        self.total = total ?? data.count
     }
 
     init(from decoder: Decoder) throws {

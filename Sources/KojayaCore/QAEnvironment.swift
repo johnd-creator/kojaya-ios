@@ -68,4 +68,12 @@ struct QAEnvironment: Equatable, Sendable {
     var logoutURL: URL {
         baseURL.appendingPathComponent("api").appendingPathComponent("auth").appendingPathComponent("logout")
     }
+
+    func memberAPIURL(pathSegments: [String]) -> URL {
+        var url = baseURL.appendingPathComponent("api").appendingPathComponent("v1")
+        for segment in pathSegments {
+            url = url.appendingPathComponent(segment)
+        }
+        return url
+    }
 }
