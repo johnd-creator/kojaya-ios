@@ -245,7 +245,7 @@ enum SimulatedMemberFixtures {
                 phone: nil,
                 address: nil,
                 status: "ACTIVE",
-                validationStatus: "APPROVED",
+                validationStatus: "ACTIVE",
                 joinedAt: "2025-01-10",
                 membershipTypeLabel: "Anggota Biasa (Simulasi)",
                 bankName: "Bank Contoh",
