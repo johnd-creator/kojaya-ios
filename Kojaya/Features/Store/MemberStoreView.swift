@@ -105,7 +105,7 @@ struct MemberStoreView: View {
         MemberStoreView(
             state: .ready(items: [
                 MemberCatalogItem(
-                    id: 1,
+                    id: "store-preview-1",
                     name: "Beras Koperasi 5kg (simulasi)",
                     category: "Sembako",
                     price: Decimal(string: "68000")!,

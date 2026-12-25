@@ -47,8 +47,12 @@ struct MemberRootView: View {
             tokenStore = InMemoryTokenStore()
             sessionService = SimulatedSessionService()
             dataService = SimulatedMemberDataService()
+            let sharedTokenStore = tokenStore
             factory = { scenario in
-                SimulatedMemberFixtures.makeLoginService(scenario: scenario)
+                SimulatedMemberFixtures.makeLoginService(
+                    scenario: scenario,
+                    tokenStore: sharedTokenStore
+                )
             }
             showPicker = true
         }

@@ -6,14 +6,16 @@ enum SimulatedMemberFixtures {
 
     static func makeLoginService(
         scenario: SimulatedLoginScenario = .success,
-        delayNanoseconds: UInt64 = 350_000_000
+        delayNanoseconds: UInt64 = 350_000_000,
+        tokenStore: (any TokenStore)? = nil
     ) -> SimulatedLoginService {
         SimulatedLoginService(
             scenario: scenario,
             delayNanoseconds: delayNanoseconds,
             abilities: defaultAbilities,
-            memberStatus: "active",
-            lifecycleExperience: "active"
+            memberStatus: "ACTIVE",
+            lifecycleExperience: MemberLifecycleExperience.active.rawValue,
+            tokenStore: tokenStore
         )
     }
 
@@ -175,7 +177,7 @@ enum SimulatedMemberFixtures {
 
     static let storeItems: [MemberCatalogItem] = [
         MemberCatalogItem(
-            id: 1,
+            id: "store-item-1",
             name: "Beras Koperasi 5kg (simulasi)",
             category: "Sembako",
             price: Decimal(string: "68000")!,
@@ -183,7 +185,7 @@ enum SimulatedMemberFixtures {
             isAvailable: true
         ),
         MemberCatalogItem(
-            id: 2,
+            id: "store-item-2",
             name: "Minyak Goreng 1L (simulasi)",
             category: "Sembako",
             price: Decimal(string: "18000")!,
@@ -205,14 +207,14 @@ enum SimulatedMemberFixtures {
 
     static let coffeeItems: [MemberCatalogItem] = [
         MemberCatalogItem(
-            id: 10,
+            id: "coffee-item-10",
             name: "Es Kopi Susu Kojaya (simulasi)",
             category: "Signature",
             price: Decimal(string: "18000")!,
             isAvailable: true
         ),
         MemberCatalogItem(
-            id: 11,
+            id: "coffee-item-11",
             name: "Americano Dingin (simulasi)",
             category: "Espresso",
             price: Decimal(string: "15000")!,

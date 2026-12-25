@@ -64,7 +64,7 @@ final class URLSessionMemberDataServiceTests: XCTestCase {
     func testFetchStoreCatalogDecodesNestedDataItemsEnvelope() async throws {
         let env = try makeEnvironment()
         let client = StubDataHTTPClient { req in
-            let body = #"{"data":{"categories":["Semua","Sembako"],"items":[{"id":1,"name":"Beras 5kg","price":"68000","stock":4}]}}"#
+            let body = #"{"data":{"categories":["Semua","Sembako"],"items":[{"id":"0195c8a2-7b3d-7e11-9c4f-2a6b8d10e4f2","name":"Beras 5kg","price":"68000","stock":4}]}}"#
             return (Data(body.utf8), self.response(200, for: req.url!))
         }
         let service = URLSessionMemberDataService(environment: env, httpClient: client)
@@ -73,6 +73,7 @@ final class URLSessionMemberDataServiceTests: XCTestCase {
 
         XCTAssertEqual(result.data.categories, ["Semua", "Sembako"])
         XCTAssertEqual(result.data.items.count, 1)
+        XCTAssertEqual(result.data.items[0].id, "0195c8a2-7b3d-7e11-9c4f-2a6b8d10e4f2")
         XCTAssertEqual(result.data.items[0].price, Decimal(string: "68000"))
         XCTAssertTrue(result.data.items[0].isAvailable)
     }

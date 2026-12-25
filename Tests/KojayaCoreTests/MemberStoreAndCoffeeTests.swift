@@ -46,18 +46,78 @@ final class MemberStoreAndCoffeeTests: XCTestCase {
         XCTAssertEqual(negative.data.balanceLabel, "Pemakaian/utang toko")
     }
 
-    func testDecodeCatalogItemWithSellingPriceAndStockAvailability() throws {
-        let json = """
-        [
-          {"id": 1, "name": "Beras 5kg", "category": "Sembako", "selling_price": "68000.00", "stock": 5},
-          {"id": 2, "name": "Kopi Signature", "category": "Signature", "price": 18000, "stock": 0}
-        ]
+    /// Regression test (P1): Laravel `MemberStoreController::formatProduct` and
+    /// `MemberCoffeeOrderController::formatProduct` serialize product IDs as strings
+    /// (including UUIDs). Ensure IDs are decoded verbatim without failing.
+    func testDecodeBackendStoreCatalogAndCoffeeMenuWithStringAndUUIDIDs() throws {
+        let storeJSON = """
+        {
+          "data": {
+            "categories": ["Semua", "Sembako"],
+            "items": [
+              {
+                "id": "0195c8a2-7b3d-7e11-9c4f-2a6b8d10e4f2",
+                "name": "Beras 5kg",
+                "description": "Cap Koperasi 5kg",
+                "price": 68000,
+                "category": "Sembako",
+                "stock": 5,
+                "sku": "BRS-5KG",
+                "unit": "sak",
+                "image_url": null
+              },
+              {
+                "id": "42",
+                "name": "Minyak Goreng 1L",
+                "description": "Pouch 1L",
+                "price": "18000.00",
+                "category": "Sembako",
+                "stock": 0,
+                "sku": "MYK-1L",
+                "unit": "pcs",
+                "image_url": null
+              }
+            ]
+          }
+        }
         """
-        let items = try decoder.decode([MemberCatalogItem].self, from: Data(json.utf8))
-        XCTAssertEqual(items.count, 2)
-        XCTAssertEqual(items[0].price, Decimal(string: "68000.00"))
-        XCTAssertTrue(items[0].isAvailable)
-        XCTAssertEqual(items[1].price, Decimal(string: "18000"))
-        XCTAssertFalse(items[1].isAvailable)
+        let storeResponse = try decoder.decode(MemberCatalogResponse.self, from: Data(storeJSON.utf8))
+        XCTAssertEqual(storeResponse.data.items.count, 2)
+        XCTAssertEqual(storeResponse.data.items[0].id, "0195c8a2-7b3d-7e11-9c4f-2a6b8d10e4f2")
+        XCTAssertEqual(storeResponse.data.items[0].price, Decimal(string: "68000"))
+        XCTAssertTrue(storeResponse.data.items[0].isAvailable)
+        XCTAssertEqual(storeResponse.data.items[1].id, "42")
+        XCTAssertEqual(storeResponse.data.items[1].price, Decimal(string: "18000.00"))
+        XCTAssertFalse(storeResponse.data.items[1].isAvailable)
+
+        let coffeeJSON = """
+        {
+          "data": {
+            "categories": ["Semua", "Signature", "Espresso", "Non-Coffee"],
+            "items": [
+              {
+                "id": "0195c8a2-9999-7000-8000-abcdef123456",
+                "name": "Es Kopi Susu Kojaya",
+                "description": "Signature Iced",
+                "price": 18000,
+                "category": "Signature",
+                "stock": 25,
+                "image_url": null
+              }
+            ],
+            "options": {
+              "sugar_levels": ["Normal", "Less Sugar", "No Sugar"],
+              "ice_levels": ["Normal", "Less Ice", "Warm"],
+              "cup_sizes": [{"label": "Reguler", "price_delta": 0}]
+            }
+          }
+        }
+        """
+        let coffeeResponse = try decoder.decode(MemberCatalogResponse.self, from: Data(coffeeJSON.utf8))
+        XCTAssertEqual(coffeeResponse.data.items.count, 1)
+        XCTAssertEqual(coffeeResponse.data.items[0].id, "0195c8a2-9999-7000-8000-abcdef123456")
+        XCTAssertEqual(coffeeResponse.data.items[0].name, "Es Kopi Susu Kojaya")
+        XCTAssertEqual(coffeeResponse.data.items[0].price, Decimal(string: "18000"))
+        XCTAssertTrue(coffeeResponse.data.items[0].isAvailable)
     }
 }

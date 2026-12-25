@@ -1,8 +1,11 @@
 import Foundation
 
 /// Read-only product item shared by Toko (`/store/catalog`) and Kopi (`/coffee/menu`).
+///
+/// Backend Laravel serializes product IDs as strings (including UUIDs) via
+/// `MemberStoreController::formatProduct` and `MemberCoffeeOrderController::formatProduct`.
 struct MemberCatalogItem: Identifiable, Decodable, Equatable, Sendable {
-    let id: Int
+    let id: String
     let name: String
     let sku: String?
     let category: String?
@@ -22,7 +25,7 @@ struct MemberCatalogItem: Identifiable, Decodable, Equatable, Sendable {
     }
 
     init(
-        id: Int,
+        id: String,
         name: String,
         sku: String? = nil,
         category: String? = nil,
@@ -41,7 +44,7 @@ struct MemberCatalogItem: Identifiable, Decodable, Equatable, Sendable {
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        id = try container.decode(Int.self, forKey: .id)
+        id = try container.decode(String.self, forKey: .id)
         name = try container.decode(String.self, forKey: .name)
         sku = try container.decodeIfPresent(String.self, forKey: .sku)
         if let categoryName = try? container.decode(String.self, forKey: .category) {

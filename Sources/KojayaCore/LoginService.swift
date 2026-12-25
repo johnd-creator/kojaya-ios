@@ -62,19 +62,22 @@ struct SimulatedLoginService: LoginService {
     var abilities: [String]
     var memberStatus: String?
     var lifecycleExperience: String?
+    var tokenStore: (any TokenStore)?
 
     init(
         scenario: SimulatedLoginScenario = .success,
         delayNanoseconds: UInt64 = 350_000_000,
         abilities: [String] = [],
         memberStatus: String? = nil,
-        lifecycleExperience: String? = nil
+        lifecycleExperience: String? = nil,
+        tokenStore: (any TokenStore)? = nil
     ) {
         self.scenario = scenario
         self.delayNanoseconds = delayNanoseconds
         self.abilities = abilities
         self.memberStatus = memberStatus
         self.lifecycleExperience = lifecycleExperience
+        self.tokenStore = tokenStore
     }
 
     func login(_ request: MemberLogin) async throws -> LoginResponse {
@@ -85,7 +88,7 @@ struct SimulatedLoginService: LoginService {
 
         switch scenario {
         case .success:
-            return try LoginResponse(
+            let response = try LoginResponse(
                 tokenType: "Bearer",
                 token: "fixture-only",
                 abilities: abilities,
@@ -98,6 +101,14 @@ struct SimulatedLoginService: LoginService {
                 memberStatus: memberStatus,
                 lifecycleExperience: lifecycleExperience
             )
+            if let tokenStore {
+                do {
+                    try tokenStore.saveToken(response.token)
+                } catch {
+                    throw LoginServiceError.tokenStorageFailed
+                }
+            }
+            return response
         case .invalidCredentials:
             throw LoginServiceError.invalidCredentials
         case .timeout:
