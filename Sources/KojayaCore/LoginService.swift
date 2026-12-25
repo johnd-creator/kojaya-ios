@@ -59,13 +59,22 @@ enum SimulatedLoginScenario: String, CaseIterable, Identifiable, Sendable {
 struct SimulatedLoginService: LoginService {
     var scenario: SimulatedLoginScenario
     var delayNanoseconds: UInt64
+    var abilities: [String]
+    var memberStatus: String?
+    var lifecycleExperience: String?
 
     init(
         scenario: SimulatedLoginScenario = .success,
-        delayNanoseconds: UInt64 = 350_000_000
+        delayNanoseconds: UInt64 = 350_000_000,
+        abilities: [String] = [],
+        memberStatus: String? = nil,
+        lifecycleExperience: String? = nil
     ) {
         self.scenario = scenario
         self.delayNanoseconds = delayNanoseconds
+        self.abilities = abilities
+        self.memberStatus = memberStatus
+        self.lifecycleExperience = lifecycleExperience
     }
 
     func login(_ request: MemberLogin) async throws -> LoginResponse {
@@ -79,14 +88,15 @@ struct SimulatedLoginService: LoginService {
             return try LoginResponse(
                 tokenType: "Bearer",
                 token: "fixture-only",
-                abilities: [],
+                abilities: abilities,
                 authResult: "simulated_demo",
                 user: SessionUser(
                     id: 1,
                     name: "Anggota Demo",
                     email: request.email
                 ),
-                memberStatus: nil
+                memberStatus: memberStatus,
+                lifecycleExperience: lifecycleExperience
             )
         case .invalidCredentials:
             throw LoginServiceError.invalidCredentials

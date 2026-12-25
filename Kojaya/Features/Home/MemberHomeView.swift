@@ -9,9 +9,8 @@ struct MemberHomeView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        NavigationStack {
-            Group {
-                switch state {
+        Group {
+            switch state {
                 case .loading:
                     VStack(spacing: 12) {
                         ProgressView()
@@ -68,7 +67,6 @@ struct MemberHomeView: View {
                 }
             }
             .background(Color(.systemGroupedBackground))
-        }
     }
 
     private func dashboardScroll(summary: MemberHomeSummary, actions: [HomeQuickAction]) -> some View {
@@ -245,19 +243,21 @@ struct MemberHomeView: View {
 }
 
 #Preview {
-    MemberHomeView(
-        state: .ready(
-            summary: MemberHomeSummary(
-                memberName: "Anggota Demo",
-                memberStatusLabel: "Anggota Aktif · Simulasi",
-                savingsBalance: Decimal(string: "1250000")!,
-                loanOutstanding: Decimal(string: "500000")!,
-                pendingInvoices: 1,
-                unreadNotifications: 2
+    NavigationStack {
+        MemberHomeView(
+            state: .ready(
+                summary: MemberHomeSummary(
+                    memberName: "Anggota Demo",
+                    memberStatusLabel: "Anggota Aktif · Simulasi",
+                    savingsBalance: Decimal(string: "1250000")!,
+                    loanOutstanding: Decimal(string: "500000")!,
+                    pendingInvoices: 1,
+                    unreadNotifications: 2
+                ),
+                actions: HomeQuickAction.allActions
             ),
-            actions: HomeQuickAction.allActions
-        ),
-        onRetry: {},
-        onNavigate: { _ in }
-    )
+            onRetry: {},
+            onNavigate: { _ in }
+        )
+    }
 }

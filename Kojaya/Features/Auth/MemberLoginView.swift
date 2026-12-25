@@ -6,17 +6,26 @@ struct MemberLoginView: View {
     @FocusState private var field: Field?
     private let environmentBadge: String?
     private let showsSimulationPicker: Bool
+    private let loginNotice: String?
+    private let makeScenarioService: ((SimulatedLoginScenario) -> any LoginService)?
+    private let onAuthenticated: ((LoginResponse) -> Void)?
 
     private enum Field: Hashable { case email, password }
 
     init(
         service: any LoginService = SimulatedLoginService(),
         environmentBadge: String? = nil,
-        showsSimulationPicker: Bool = true
+        showsSimulationPicker: Bool = true,
+        loginNotice: String? = nil,
+        makeScenarioService: ((SimulatedLoginScenario) -> any LoginService)? = nil,
+        onAuthenticated: ((LoginResponse) -> Void)? = nil
     ) {
         _viewModel = StateObject(wrappedValue: MemberLoginViewModel(service: service))
         self.environmentBadge = environmentBadge
         self.showsSimulationPicker = showsSimulationPicker
+        self.loginNotice = loginNotice
+        self.makeScenarioService = makeScenarioService
+        self.onAuthenticated = onAuthenticated
     }
 
     var body: some View {
@@ -42,6 +51,11 @@ struct MemberLoginView: View {
                             : "Masuk menggunakan akun anggota terverifikasi."
                     )
                     .foregroundStyle(.secondary)
+                    if let loginNotice {
+                        Label(loginNotice, systemImage: "info.circle")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
                 }
                 .listRowBackground(Color.clear)
 
@@ -82,7 +96,9 @@ struct MemberLoginView: View {
                         }
                         .disabled(viewModel.isLoading)
                         .onChange(of: scenario) { _, newScenario in
-                            viewModel.updateService(SimulatedLoginService(scenario: newScenario))
+                            let updated = makeScenarioService?(newScenario)
+                                ?? SimulatedLoginService(scenario: newScenario)
+                            viewModel.updateService(updated)
                         }
                     }
                 }
@@ -131,13 +147,20 @@ struct MemberLoginView: View {
                     break
                 }
             }
+            .onChange(of: viewModel.state) { _, newState in
+                if case .succeeded(let response) = newState,
+                   let onAuthenticated {
+                    viewModel.dismissOutcome()
+                    onAuthenticated(response)
+                }
+            }
             .onDisappear {
                 viewModel.cancel()
             }
             .alert(
                 "Simulasi berhasil",
                 isPresented: Binding(
-                    get: { viewModel.isShowingSuccess },
+                    get: { onAuthenticated == nil && viewModel.isShowingSuccess },
                     set: { isPresented in
                         if !isPresented {
                             viewModel.dismissOutcome()
