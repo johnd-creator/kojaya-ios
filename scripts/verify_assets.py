@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 import pathlib
 import shutil
 import sys
@@ -59,10 +60,56 @@ def sha256_file(path: pathlib.Path) -> str:
     return digest.hexdigest()
 
 
+def build_xcassets(
+    source_root: pathlib.Path,
+    entries: list[tuple[str, str]],
+    xcassets_dir: pathlib.Path,
+) -> list[str]:
+    """Generate an Xcode asset catalog containing verified logo and home artwork.
+
+    Launcher icon candidate (`branding/source/logo_k.png`) is verified for SHA-256
+    but excluded from runtime imagesets until launcher identity is confirmed.
+    """
+    if xcassets_dir.exists():
+        shutil.rmtree(xcassets_dir)
+    xcassets_dir.mkdir(parents=True, exist_ok=True)
+    (xcassets_dir / "Contents.json").write_text(
+        json.dumps({"info": {"author": "xcode", "version": 1}}, indent=2) + "\n",
+        encoding="utf-8",
+    )
+
+    created: list[str] = []
+    for _, rel_path in entries:
+        filename = pathlib.Path(rel_path).name
+        if filename == "logo_k.png":
+            continue
+        stem = pathlib.Path(filename).stem
+        imageset_dir = xcassets_dir / f"{stem}.imageset"
+        imageset_dir.mkdir(parents=True, exist_ok=True)
+        src = source_root / pathlib.PurePosixPath(rel_path)
+        shutil.copy2(src, imageset_dir / filename)
+        contents = {
+            "images": [
+                {
+                    "filename": filename,
+                    "idiom": "universal",
+                }
+            ],
+            "info": {"author": "xcode", "version": 1},
+        }
+        (imageset_dir / "Contents.json").write_text(
+            json.dumps(contents, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        created.append(stem)
+    return created
+
+
 def verify_assets(
     source_root: pathlib.Path,
     manifest_path: pathlib.Path = DEFAULT_MANIFEST,
     output_dir: pathlib.Path | None = None,
+    xcassets_dir: pathlib.Path | None = None,
 ) -> tuple[list[str], list[str], list[str]]:
     entries = parse_manifest(manifest_path)
     matched: list[str] = []
@@ -83,12 +130,15 @@ def verify_assets(
             continue
         matched.append(rel_path)
 
-    if output_dir is not None and not missing and not mismatched:
-        output_dir.mkdir(parents=True, exist_ok=True)
-        for _, rel_path in entries:
-            src = source_root / pathlib.PurePosixPath(rel_path)
-            dst = output_dir / pathlib.Path(rel_path).name
-            shutil.copy2(src, dst)
+    if not missing and not mismatched:
+        if output_dir is not None:
+            output_dir.mkdir(parents=True, exist_ok=True)
+            for _, rel_path in entries:
+                src = source_root / pathlib.PurePosixPath(rel_path)
+                dst = output_dir / pathlib.Path(rel_path).name
+                shutil.copy2(src, dst)
+        if xcassets_dir is not None:
+            build_xcassets(source_root, entries, xcassets_dir)
 
     return matched, missing, mismatched
 
@@ -115,6 +165,12 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="Optional ignored build directory to copy verified files into.",
     )
+    parser.add_argument(
+        "--xcassets",
+        type=pathlib.Path,
+        default=None,
+        help="Optional temporary directory to generate a verified .xcassets catalog into.",
+    )
     args = parser.parse_args(argv)
 
     try:
@@ -122,6 +178,7 @@ def main(argv: list[str] | None = None) -> int:
             source_root=args.source,
             manifest_path=args.manifest,
             output_dir=args.output,
+            xcassets_dir=args.xcassets,
         )
     except (FileNotFoundError, NotADirectoryError, ValueError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
@@ -138,6 +195,8 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     if args.output is not None:
         print(f"Copied verified assets to {args.output}")
+    if args.xcassets is not None:
+        print(f"Generated verified asset catalog at {args.xcassets}")
     return 0
 
 

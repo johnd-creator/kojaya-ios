@@ -164,6 +164,20 @@ struct SavingsLedgerPage: Decodable, Equatable, Sendable {
         case total
     }
 
+    init(
+        data: [SavingsLedgerEntry],
+        currentPage: Int = 1,
+        lastPage: Int = 1,
+        perPage: Int = 20,
+        total: Int? = nil
+    ) {
+        self.data = data
+        self.currentPage = currentPage
+        self.lastPage = lastPage
+        self.perPage = perPage
+        self.total = total ?? data.count
+    }
+
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         data = try container.decodeIfPresent([SavingsLedgerEntry].self, forKey: .data) ?? []

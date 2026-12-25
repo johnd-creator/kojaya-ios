@@ -13,7 +13,8 @@ final class SimulatedMemberFlowTests: XCTestCase {
 
         let controller = MemberSessionController(
             tokenStore: InMemoryTokenStore(),
-            sessionService: SimulatedSessionService()
+            sessionService: SimulatedSessionService(),
+            memberDataService: SimulatedMemberDataService()
         )
         controller.didAuthenticate(with: response)
 
@@ -32,7 +33,8 @@ final class SimulatedMemberFlowTests: XCTestCase {
         let tokenStore = InMemoryTokenStore(initialToken: "fixture-only")
         let controller = MemberSessionController(
             tokenStore: tokenStore,
-            sessionService: SimulatedSessionService()
+            sessionService: SimulatedSessionService(),
+            memberDataService: SimulatedMemberDataService()
         )
 
         await controller.restoreSession()

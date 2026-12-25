@@ -116,6 +116,20 @@ struct MemberLoanPage: Decodable, Equatable, Sendable {
         case meta
     }
 
+    init(
+        data: [MemberLoan],
+        currentPage: Int = 1,
+        lastPage: Int = 1,
+        perPage: Int = 15,
+        total: Int? = nil
+    ) {
+        self.data = data
+        self.currentPage = currentPage
+        self.lastPage = lastPage
+        self.perPage = perPage
+        self.total = total ?? data.count
+    }
+
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         data = try container.decodeIfPresent([MemberLoan].self, forKey: .data) ?? []

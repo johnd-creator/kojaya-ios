@@ -1,11 +1,15 @@
 import Combine
 import Foundation
 
-/// Coordinates session restoration, permission gating, logout cleanup, and
-/// account-switch isolation so stale responses from old accounts are ignored.
+/// Coordinates session restoration, server-verified member lifecycle gating,
+/// logout cleanup, and account-switch isolation.
 ///
-/// Auto-renewal (`session_protocol: 2`) is intentionally disabled until its
-/// contract is verified against QA.
+/// Important: `GET /api/auth/session` grants `member:read` to both ACTIVE and
+/// onboarding members without returning `member_status`/`validation_status`.
+/// On restore, this controller fetches `GET /api/v1/member/dashboard` (onboarding-safe)
+/// before unlocking financial navigation.
+///
+/// Auto-renewal (`session_protocol: 2`) remains disabled until verified against QA.
 @MainActor
 final class MemberSessionController: ObservableObject {
     @Published private(set) var status: SessionStatus = .signedOut
@@ -13,23 +17,27 @@ final class MemberSessionController: ObservableObject {
 
     private let tokenStore: any TokenStore
     private let sessionService: any SessionService
+    private let memberDataService: (any MemberDataService)?
     private var generation = 0
 
-    private static let knownLifecycleValues: Set<String> = [
-        "active",
-        "under_review",
-        "revision_required",
-        "rejected",
-        "waiting_verification",
-        "blocked"
-    ]
-
-    init(tokenStore: any TokenStore, sessionService: any SessionService) {
+    init(
+        tokenStore: any TokenStore,
+        sessionService: any SessionService,
+        memberDataService: (any MemberDataService)? = nil
+    ) {
         self.tokenStore = tokenStore
         self.sessionService = sessionService
+        self.memberDataService = memberDataService
     }
 
-    /// Re-verifies any persisted Bearer token on app launch before exposing private data.
+    var currentGeneration: Int { generation }
+
+    func activeToken() -> String? {
+        try? tokenStore.readToken()
+    }
+
+    /// Re-verifies persisted Bearer token AND actual member lifecycle status
+    /// before exposing private or financial data.
     func restoreSession() async {
         let token: String?
         do {
@@ -50,20 +58,88 @@ final class MemberSessionController: ObservableObject {
         status = .checking
 
         do {
-            let response = try await sessionService.fetchSession(token: token)
+            let sessionResponse = try await sessionService.fetchSession(token: token)
             guard requestGeneration == generation, !Task.isCancelled else {
                 return
             }
-            let abilities = Set(response.token?.abilities ?? [])
-            let snapshot = SessionSnapshot(user: response.user, abilities: abilities)
-            if snapshot.canReadMember {
-                status = .active(snapshot)
-            } else {
+
+            let abilities = Set(sessionResponse.token?.abilities ?? [])
+            guard abilities.contains("*") || abilities.contains("member:read") else {
                 status = .restricted(
-                    user: response.user,
+                    user: sessionResponse.user,
                     reason: "Akun ini belum memiliki izin akses anggota."
                 )
+                return
             }
+
+            guard let memberDataService else {
+                status = .restricted(
+                    user: sessionResponse.user,
+                    reason: "Status keanggotaan belum dapat diverifikasi dari server."
+                )
+                return
+            }
+
+            let dashboard: MemberDashboardResponse
+            do {
+                dashboard = try await memberDataService.fetchDashboard(token: token)
+            } catch is CancellationError {
+                return
+            } catch MemberDataError.unauthorized {
+                guard requestGeneration == generation else { return }
+                try? tokenStore.deleteToken()
+                status = .expired(message: "Sesi telah berakhir. Silakan masuk kembali.")
+                return
+            } catch MemberDataError.forbidden {
+                guard requestGeneration == generation else { return }
+                status = .restricted(
+                    user: sessionResponse.user,
+                    reason: "Akses keanggotaan Anda sedang dibatasi."
+                )
+                return
+            } catch MemberDataError.offline, MemberDataError.timeout {
+                guard requestGeneration == generation else { return }
+                status = .offline(
+                    message: "Tidak dapat memverifikasi status keanggotaan. Periksa koneksi lalu coba lagi."
+                )
+                return
+            } catch {
+                guard requestGeneration == generation else { return }
+                status = .restricted(
+                    user: sessionResponse.user,
+                    reason: "Status keanggotaan belum dapat diverifikasi. Akses dibatasi sementara."
+                )
+                return
+            }
+
+            guard requestGeneration == generation, !Task.isCancelled else {
+                return
+            }
+
+            let member = dashboard.data.member
+            let experience = MemberLifecycleExperience.resolve(
+                memberStatus: member?.status,
+                validationStatus: member?.validationStatus
+            )
+
+            let snapshot = SessionSnapshot(
+                user: sessionResponse.user,
+                abilities: abilities,
+                memberStatus: member?.status,
+                validationStatus: member?.validationStatus,
+                lifecycleExperience: experience.rawValue,
+                onboardingNextStep: experience.defaultOnboardingStep
+            )
+
+            if experience == .blockedUnknown {
+                status = .restricted(
+                    user: sessionResponse.user,
+                    reason: "Status keanggotaan tidak aktif atau belum dikenali. Akses keuangan dibatasi."
+                )
+                return
+            }
+
+            status = .active(snapshot)
         } catch is CancellationError {
             return
         } catch SessionServiceError.unauthorized {
@@ -104,40 +180,45 @@ final class MemberSessionController: ObservableObject {
         }
 
         let abilities = Set(response.abilities)
+        guard abilities.contains("*") || abilities.contains("member:read") else {
+            status = .restricted(
+                user: user,
+                reason: "Akun ini belum memiliki izin akses anggota."
+            )
+            return
+        }
+
+        let experience = MemberLifecycleExperience.resolve(
+            memberStatus: response.memberStatus,
+            validationStatus: response.validationStatus,
+            explicitExperience: response.lifecycleExperience
+        )
+
+        if experience == .blockedUnknown {
+            status = .restricted(
+                user: user,
+                reason: "Status keanggotaan tidak aktif atau belum dikenali. Akses keuangan dibatasi."
+            )
+            return
+        }
+
         let snapshot = SessionSnapshot(
             user: user,
             abilities: abilities,
             memberStatus: response.memberStatus,
             validationStatus: response.validationStatus,
-            lifecycleExperience: response.lifecycleExperience,
-            onboardingNextStep: response.onboardingNextStep
+            lifecycleExperience: experience.rawValue,
+            onboardingNextStep: response.onboardingNextStep ?? experience.defaultOnboardingStep
         )
+        status = .active(snapshot)
+    }
 
-        if let experience = response.lifecycleExperience?.lowercased(),
-           !Self.knownLifecycleValues.contains(experience) {
-            status = .restricted(
-                user: user,
-                reason: "Status keanggotaan belum dikenali. Akses dibatasi sementara."
-            )
-            return
-        }
-
-        if response.lifecycleExperience?.lowercased() == "blocked" {
-            status = .restricted(
-                user: user,
-                reason: "Status keanggotaan tidak aktif atau sedang dibatasi."
-            )
-            return
-        }
-
-        if snapshot.canReadMember {
-            status = .active(snapshot)
-        } else {
-            status = .restricted(
-                user: user,
-                reason: "Akun ini belum memiliki izin akses anggota."
-            )
-        }
+    /// Immediately clears local credentials and marks the session expired (e.g. after 401).
+    func expireSession(message: String = "Sesi telah berakhir. Silakan masuk kembali.") {
+        generation += 1
+        try? tokenStore.deleteToken()
+        lastLogoutNotice = nil
+        status = .expired(message: message)
     }
 
     /// Clears local credentials and state immediately, then attempts best-effort

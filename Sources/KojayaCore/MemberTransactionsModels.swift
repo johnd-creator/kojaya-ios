@@ -93,6 +93,16 @@ struct UnifiedTransactionsResponse: Decodable, Equatable, Sendable {
     let summary: UnifiedTransactionsSummary?
     let meta: LaravelPaginationMeta?
 
+    init(
+        data: [UnifiedTransaction],
+        summary: UnifiedTransactionsSummary? = nil,
+        meta: LaravelPaginationMeta? = nil
+    ) {
+        self.data = data
+        self.summary = summary
+        self.meta = meta
+    }
+
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         data = try container.decodeIfPresent([UnifiedTransaction].self, forKey: .data) ?? []

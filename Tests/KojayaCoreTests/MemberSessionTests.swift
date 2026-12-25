@@ -49,6 +49,60 @@ private final class StubSessionService: SessionService, @unchecked Sendable {
     }
 }
 
+private final class StubRestoreDataService: MemberDataService, @unchecked Sendable {
+    var dashboardHandler: @Sendable (String) async throws -> MemberDashboardResponse
+
+    init(
+        status: String? = "ACTIVE",
+        validationStatus: String? = "ACTIVE",
+        error: MemberDataError? = nil
+    ) {
+        self.dashboardHandler = { _ in
+            if let error {
+                throw error
+            }
+            return MemberDashboardResponse(
+                data: MemberDashboardPayload(
+                    member: MemberProfileDetails(
+                        id: 1,
+                        memberNo: "KJ-1",
+                        name: "Anggota Demo",
+                        email: "demo@example.org",
+                        phone: nil,
+                        address: nil,
+                        status: status,
+                        validationStatus: validationStatus,
+                        joinedAt: nil,
+                        membershipTypeLabel: nil,
+                        bankName: nil,
+                        bankAccountNumber: nil,
+                        organization: nil
+                    ),
+                    summary: nil
+                )
+            )
+        }
+    }
+
+    func fetchDashboard(token: String) async throws -> MemberDashboardResponse {
+        try await dashboardHandler(token)
+    }
+
+    func fetchSavingsSummary(token: String) async throws -> SavingsSummaryResponse { throw MemberDataError.unavailable }
+    func fetchSavingsLedger(token: String) async throws -> SavingsLedgerPage { throw MemberDataError.unavailable }
+    func fetchDuesInvoices(token: String) async throws -> MemberInvoicePage { throw MemberDataError.unavailable }
+    func fetchPayments(token: String) async throws -> MemberPaymentPage { throw MemberDataError.unavailable }
+    func fetchLoans(token: String) async throws -> MemberLoanPage { throw MemberDataError.unavailable }
+    func fetchPointsBalance(token: String) async throws -> PointsBalanceResponse { throw MemberDataError.unavailable }
+    func fetchPointsHistory(token: String) async throws -> PointHistoryPage { throw MemberDataError.unavailable }
+    func fetchUnifiedTransactions(token: String) async throws -> UnifiedTransactionsResponse { throw MemberDataError.unavailable }
+    func fetchStoreCatalog(token: String) async throws -> MemberCatalogResponse { throw MemberDataError.unavailable }
+    func fetchStoreAccountSummary(token: String) async throws -> MemberStoreAccountResponse { throw MemberDataError.unavailable }
+    func fetchCoffeeMenu(token: String) async throws -> MemberCatalogResponse { throw MemberDataError.unavailable }
+    func fetchProfile(token: String) async throws -> MemberProfileResponse { throw MemberDataError.unavailable }
+    func fetchNotifications(token: String) async throws -> MemberNotificationsResponse { throw MemberDataError.unavailable }
+}
+
 @MainActor
 final class MemberSessionTests: XCTestCase {
     func testDecodeSessionEndpointResponseWithTokenObject() throws {
@@ -83,7 +137,11 @@ final class MemberSessionTests: XCTestCase {
     func testRestoreWithoutStoredTokenSignsOutWithoutCallingService() async {
         let store = InMemoryTokenStore()
         let service = StubSessionService()
-        let controller = MemberSessionController(tokenStore: store, sessionService: service)
+        let controller = MemberSessionController(
+            tokenStore: store,
+            sessionService: service,
+            memberDataService: StubRestoreDataService()
+        )
 
         await controller.restoreSession()
 
@@ -91,10 +149,14 @@ final class MemberSessionTests: XCTestCase {
         XCTAssertEqual(service.fetchCount, 0)
     }
 
-    func testRestoreValidMemberSessionBecomesActive() async {
+    func testRestoreValidActiveMemberSessionBecomesActive() async {
         let store = InMemoryTokenStore(initialToken: "valid-token")
         let service = StubSessionService()
-        let controller = MemberSessionController(tokenStore: store, sessionService: service)
+        let controller = MemberSessionController(
+            tokenStore: store,
+            sessionService: service,
+            memberDataService: StubRestoreDataService(status: "ACTIVE", validationStatus: "ACTIVE")
+        )
 
         await controller.restoreSession()
 
@@ -102,7 +164,46 @@ final class MemberSessionTests: XCTestCase {
             return XCTFail("Expected active session, got \(controller.status)")
         }
         XCTAssertEqual(snapshot.user.id, 1)
-        XCTAssertTrue(snapshot.canReadMember)
+        XCTAssertEqual(snapshot.lifecycleExperience, MemberLifecycleExperience.active.rawValue)
+    }
+
+    func testRestorePendingMemberWithMemberReadRoutesToOnboardingNotDashboard() async {
+        let store = InMemoryTokenStore(initialToken: "pending-token")
+        let controller = MemberSessionController(
+            tokenStore: store,
+            sessionService: StubSessionService(),
+            memberDataService: StubRestoreDataService(status: "PENDING", validationStatus: "PENDING")
+        )
+
+        await controller.restoreSession()
+
+        guard case .active(let snapshot) = controller.status else {
+            return XCTFail("Expected authenticated onboarding snapshot, got \(controller.status)")
+        }
+        let routing = MemberHomePolicy.resolve(snapshot: snapshot)
+        XCTAssertEqual(routing, .onboarding(step: "waiting_admin_acceptance"))
+    }
+
+    func testRestoreBlockedOrMissingStatusRestrictsAccessEvenWithMemberRead() async {
+        let blockedController = MemberSessionController(
+            tokenStore: InMemoryTokenStore(initialToken: "blocked-token"),
+            sessionService: StubSessionService(),
+            memberDataService: StubRestoreDataService(status: "SUSPENDED", validationStatus: "ACTIVE")
+        )
+        await blockedController.restoreSession()
+        guard case .restricted = blockedController.status else {
+            return XCTFail("Expected restricted for blocked member, got \(blockedController.status)")
+        }
+
+        let noDataServiceController = MemberSessionController(
+            tokenStore: InMemoryTokenStore(initialToken: "token"),
+            sessionService: StubSessionService(),
+            memberDataService: nil
+        )
+        await noDataServiceController.restoreSession()
+        guard case .restricted = noDataServiceController.status else {
+            return XCTFail("Expected fail-closed restricted without memberDataService")
+        }
     }
 
     func testRestoreWithEmptyAbilitiesRestrictsAccess() async {
@@ -113,7 +214,11 @@ final class MemberSessionTests: XCTestCase {
                 token: SessionTokenMetadata(name: "Mobile", abilities: [])
             )
         })
-        let controller = MemberSessionController(tokenStore: store, sessionService: service)
+        let controller = MemberSessionController(
+            tokenStore: store,
+            sessionService: service,
+            memberDataService: StubRestoreDataService()
+        )
 
         await controller.restoreSession()
 
@@ -128,7 +233,11 @@ final class MemberSessionTests: XCTestCase {
         let service = StubSessionService(fetchHandler: { _ in
             throw SessionServiceError.unauthorized
         })
-        let controller = MemberSessionController(tokenStore: store, sessionService: service)
+        let controller = MemberSessionController(
+            tokenStore: store,
+            sessionService: service,
+            memberDataService: StubRestoreDataService()
+        )
 
         await controller.restoreSession()
 
@@ -138,12 +247,29 @@ final class MemberSessionTests: XCTestCase {
         }
     }
 
+    func testRestoreDashboardUnauthorizedExpiresSessionAndClearsToken() async throws {
+        let store = InMemoryTokenStore(initialToken: "expired-dashboard-token")
+        let controller = MemberSessionController(
+            tokenStore: store,
+            sessionService: StubSessionService(),
+            memberDataService: StubRestoreDataService(error: .unauthorized)
+        )
+
+        await controller.restoreSession()
+
+        XCTAssertNil(try store.readToken())
+        guard case .expired = controller.status else {
+            return XCTFail("Expected expired on dashboard 401, got \(controller.status)")
+        }
+    }
+
     func testRestoreForbiddenAndOfflineNeverExposeActiveSession() async {
         let forbiddenController = MemberSessionController(
             tokenStore: InMemoryTokenStore(initialToken: "forbidden-token"),
             sessionService: StubSessionService(fetchHandler: { _ in
                 throw SessionServiceError.forbidden
-            })
+            }),
+            memberDataService: StubRestoreDataService()
         )
         await forbiddenController.restoreSession()
         guard case .restricted = forbiddenController.status else {
@@ -154,7 +280,8 @@ final class MemberSessionTests: XCTestCase {
             tokenStore: InMemoryTokenStore(initialToken: "offline-token"),
             sessionService: StubSessionService(fetchHandler: { _ in
                 throw SessionServiceError.offline
-            })
+            }),
+            memberDataService: StubRestoreDataService()
         )
         await offlineController.restoreSession()
         guard case .offline = offlineController.status else {
@@ -167,7 +294,11 @@ final class MemberSessionTests: XCTestCase {
         let service = StubSessionService(logoutHandler: { _ in
             throw SessionServiceError.offline
         })
-        let controller = MemberSessionController(tokenStore: store, sessionService: service)
+        let controller = MemberSessionController(
+            tokenStore: store,
+            sessionService: service,
+            memberDataService: StubRestoreDataService()
+        )
 
         let result = await controller.logout()
 
@@ -180,7 +311,8 @@ final class MemberSessionTests: XCTestCase {
     func testUnknownLifecycleStatusRestrictsAccess() throws {
         let controller = MemberSessionController(
             tokenStore: InMemoryTokenStore(),
-            sessionService: StubSessionService()
+            sessionService: StubSessionService(),
+            memberDataService: StubRestoreDataService()
         )
         let response = try LoginResponse(
             token: "fixture-token",
@@ -207,7 +339,11 @@ final class MemberSessionTests: XCTestCase {
                 token: SessionTokenMetadata(name: "Mobile", abilities: ["member:read"])
             )
         })
-        let controller = MemberSessionController(tokenStore: store, sessionService: service)
+        let controller = MemberSessionController(
+            tokenStore: store,
+            sessionService: service,
+            memberDataService: StubRestoreDataService()
+        )
 
         let restoreTask = Task {
             await controller.restoreSession()
@@ -218,7 +354,9 @@ final class MemberSessionTests: XCTestCase {
             token: "new-token",
             abilities: ["member:read"],
             user: SessionUser(id: 2, name: "Akun Baru", email: "new@example.org"),
-            lifecycleExperience: "active"
+            memberStatus: "ACTIVE",
+            validationStatus: "ACTIVE",
+            lifecycleExperience: "ACTIVE"
         )
         controller.didAuthenticate(with: newAccountResponse)
 
