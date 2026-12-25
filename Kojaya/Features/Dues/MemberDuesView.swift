@@ -105,9 +105,15 @@ struct MemberDuesView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 Spacer()
-                if invoice.remainingAmount > 0 {
-                    Text("Sisa: \(RupiahFormatter.format(invoice.remainingAmount))")
-                        .font(.caption.bold())
+                if let remaining = invoice.remainingAmount {
+                    if remaining > 0 {
+                        Text("Sisa: \(RupiahFormatter.format(remaining))")
+                            .font(.caption.bold())
+                    }
+                } else {
+                    Text("Sisa: belum tersedia")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
             }
             if let dueDate = invoice.dueDate {

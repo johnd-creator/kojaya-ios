@@ -45,8 +45,8 @@ final class MemberHomePolicyTests: XCTestCase {
         }
     }
 
-    func testBlockedAndUnknownLifecycleRestrictAccess() {
-        for experience in ["blocked", "unexpected_future_status"] {
+    func testBlockedMissingAndUnknownLifecycleRestrictAccess() {
+        for experience in ["BLOCKED_UNKNOWN", "unexpected_future_status", nil] as [String?] {
             let snapshot = SessionSnapshot(
                 user: SessionUser(id: 3, name: "Anggota", email: "member@example.org"),
                 abilities: ["member:read"],
@@ -54,7 +54,7 @@ final class MemberHomePolicyTests: XCTestCase {
             )
             let routing = MemberHomePolicy.resolve(snapshot: snapshot)
             guard case .restricted = routing else {
-                return XCTFail("Expected restricted for \(experience), got \(routing)")
+                return XCTFail("Expected restricted for \(String(describing: experience)), got \(routing)")
             }
         }
     }

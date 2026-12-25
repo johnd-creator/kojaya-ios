@@ -220,6 +220,20 @@ enum SimulatedMemberFixtures {
         )
     ]
 
+    static let payments: [MemberPaymentRecord] = [
+        MemberPaymentRecord(
+            id: 1,
+            invoiceID: 2,
+            amount: Decimal(string: "50000")!,
+            paymentMethod: "QRIS",
+            paidAt: "2026-11-28",
+            status: "APPROVED",
+            referenceNo: "PAY-DEMO-01",
+            receiptNo: "RCP-DEMO-01",
+            hasReceipt: true
+        )
+    ]
+
     static func profileBundle(for user: SessionUser) -> MemberProfileBundle {
         MemberProfileBundle(
             user: user,
@@ -274,4 +288,124 @@ struct SimulatedSessionService: SessionService {
     }
 
     func logout(token: String) async throws {}
+}
+
+/// Offline `MemberDataService` feeding synthetic fixtures through the exact same
+/// loader pipeline as live QA mode.
+struct SimulatedMemberDataService: MemberDataService {
+    func fetchDashboard(token: String) async throws -> MemberDashboardResponse {
+        let user = SessionUser(id: 1, name: "Anggota Demo", email: "demo@example.org")
+        let profile = SimulatedMemberFixtures.profileBundle(for: user).member
+        return MemberDashboardResponse(
+            data: MemberDashboardPayload(
+                member: profile,
+                summary: MemberDashboardSummary(
+                    savingsBalance: SimulatedMemberFixtures.savingsSummary.totalBalance,
+                    pendingInvoices: SimulatedMemberFixtures.savingsSummary.pendingInvoices,
+                    activeLoans: SimulatedMemberFixtures.loans.count,
+                    loanOutstanding: Decimal(string: "500000")!,
+                    pointsBalance: SimulatedMemberFixtures.pointsBalance.totalPoints,
+                    memberTier: SimulatedMemberFixtures.pointsBalance.memberTier,
+                    unreadNotifications: 1
+                )
+            )
+        )
+    }
+
+    func fetchSavingsSummary(token: String) async throws -> SavingsSummaryResponse {
+        SavingsSummaryResponse(data: SimulatedMemberFixtures.savingsSummary)
+    }
+
+    func fetchSavingsLedger(token: String) async throws -> SavingsLedgerPage {
+        SavingsLedgerPage(
+            data: SimulatedMemberFixtures.savingsEntries,
+            currentPage: 1,
+            lastPage: 1,
+            perPage: 20,
+            total: SimulatedMemberFixtures.savingsEntries.count
+        )
+    }
+
+    func fetchDuesInvoices(token: String) async throws -> MemberInvoicePage {
+        MemberInvoicePage(
+            data: SimulatedMemberFixtures.duesInvoices,
+            currentPage: 1,
+            lastPage: 1,
+            perPage: 15,
+            total: SimulatedMemberFixtures.duesInvoices.count
+        )
+    }
+
+    func fetchPayments(token: String) async throws -> MemberPaymentPage {
+        MemberPaymentPage(
+            data: SimulatedMemberFixtures.payments,
+            currentPage: 1,
+            lastPage: 1,
+            perPage: 15,
+            total: SimulatedMemberFixtures.payments.count
+        )
+    }
+
+    func fetchLoans(token: String) async throws -> MemberLoanPage {
+        MemberLoanPage(
+            data: SimulatedMemberFixtures.loans,
+            currentPage: 1,
+            lastPage: 1,
+            perPage: 15,
+            total: SimulatedMemberFixtures.loans.count
+        )
+    }
+
+    func fetchPointsBalance(token: String) async throws -> PointsBalanceResponse {
+        PointsBalanceResponse(success: true, data: SimulatedMemberFixtures.pointsBalance)
+    }
+
+    func fetchPointsHistory(token: String) async throws -> PointHistoryPage {
+        PointHistoryPage(
+            data: SimulatedMemberFixtures.pointHistory,
+            currentPage: 1,
+            lastPage: 1,
+            perPage: 15,
+            total: SimulatedMemberFixtures.pointHistory.count
+        )
+    }
+
+    func fetchUnifiedTransactions(token: String) async throws -> UnifiedTransactionsResponse {
+        UnifiedTransactionsResponse(
+            data: SimulatedMemberFixtures.transactions,
+            summary: SimulatedMemberFixtures.transactionsSummary,
+            meta: nil
+        )
+    }
+
+    func fetchStoreCatalog(token: String) async throws -> MemberCatalogResponse {
+        MemberCatalogResponse(
+            data: MemberCatalogPayload(
+                categories: ["Semua", "Sembako"],
+                items: SimulatedMemberFixtures.storeItems
+            )
+        )
+    }
+
+    func fetchStoreAccountSummary(token: String) async throws -> MemberStoreAccountResponse {
+        MemberStoreAccountResponse(data: SimulatedMemberFixtures.storeCreditAccount)
+    }
+
+    func fetchCoffeeMenu(token: String) async throws -> MemberCatalogResponse {
+        MemberCatalogResponse(
+            data: MemberCatalogPayload(
+                categories: ["Semua", "Signature", "Espresso"],
+                items: SimulatedMemberFixtures.coffeeItems
+            )
+        )
+    }
+
+    func fetchProfile(token: String) async throws -> MemberProfileResponse {
+        let user = SessionUser(id: 1, name: "Anggota Demo", email: "demo@example.org")
+        return MemberProfileResponse(data: SimulatedMemberFixtures.profileBundle(for: user))
+    }
+
+    func fetchNotifications(token: String) async throws -> MemberNotificationsResponse {
+        MemberNotificationsResponse(data: SimulatedMemberFixtures.notifications)
+    }
 }

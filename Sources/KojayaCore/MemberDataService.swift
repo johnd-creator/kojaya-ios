@@ -32,6 +32,11 @@ struct MemberCatalogPayload: Decodable, Equatable, Sendable {
     let categories: [String]
     let items: [MemberCatalogItem]
 
+    init(categories: [String] = [], items: [MemberCatalogItem] = []) {
+        self.categories = categories
+        self.items = items
+    }
+
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         categories = try container.decodeIfPresent([String].self, forKey: .categories) ?? []
@@ -57,9 +62,11 @@ struct MemberNotificationsResponse: Decodable, Equatable, Sendable {
 ///
 /// Write and financial mutation flows remain intentionally excluded from this protocol.
 protocol MemberDataService: Sendable {
+    func fetchDashboard(token: String) async throws -> MemberDashboardResponse
     func fetchSavingsSummary(token: String) async throws -> SavingsSummaryResponse
     func fetchSavingsLedger(token: String) async throws -> SavingsLedgerPage
     func fetchDuesInvoices(token: String) async throws -> MemberInvoicePage
+    func fetchPayments(token: String) async throws -> MemberPaymentPage
     func fetchLoans(token: String) async throws -> MemberLoanPage
     func fetchPointsBalance(token: String) async throws -> PointsBalanceResponse
     func fetchPointsHistory(token: String) async throws -> PointHistoryPage
@@ -91,6 +98,10 @@ final class URLSessionMemberDataService: MemberDataService, @unchecked Sendable 
         self.timeoutInterval = timeoutInterval
     }
 
+    func fetchDashboard(token: String) async throws -> MemberDashboardResponse {
+        try await get(path: ["member", "dashboard"], token: token)
+    }
+
     func fetchSavingsSummary(token: String) async throws -> SavingsSummaryResponse {
         try await get(path: ["member", "savings", "summary"], token: token)
     }
@@ -101,6 +112,10 @@ final class URLSessionMemberDataService: MemberDataService, @unchecked Sendable 
 
     func fetchDuesInvoices(token: String) async throws -> MemberInvoicePage {
         try await get(path: ["member", "dues", "invoices"], token: token)
+    }
+
+    func fetchPayments(token: String) async throws -> MemberPaymentPage {
+        try await get(path: ["member", "payments"], token: token)
     }
 
     func fetchLoans(token: String) async throws -> MemberLoanPage {

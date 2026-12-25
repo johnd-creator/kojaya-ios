@@ -87,29 +87,23 @@ enum MemberHomePolicy {
             return .restricted(reason: "Akun ini belum memiliki izin akses anggota.")
         }
 
-        if let experience = snapshot.lifecycleExperience?.lowercased() {
-            switch experience {
-            case "active":
-                break
-            case "under_review":
-                return .onboarding(step: snapshot.onboardingNextStep ?? "waiting_final_approval")
-            case "revision_required":
-                return .onboarding(step: snapshot.onboardingNextStep ?? "revision_required")
-            case "rejected":
-                return .onboarding(step: snapshot.onboardingNextStep ?? "rejected")
-            case "waiting_verification":
-                return .onboarding(step: snapshot.onboardingNextStep ?? "waiting_admin_acceptance")
-            case "blocked":
-                return .restricted(reason: "Status keanggotaan tidak aktif atau sedang dibatasi.")
-            default:
-                return .restricted(reason: "Status keanggotaan belum dikenali. Akses dibatasi sementara.")
-            }
-        }
+        let experience = MemberLifecycleExperience.resolve(
+            memberStatus: snapshot.memberStatus,
+            validationStatus: snapshot.validationStatus,
+            explicitExperience: snapshot.lifecycleExperience
+        )
 
-        let allowedActions = HomeQuickAction.allActions.filter { action in
-            snapshot.hasAbility(action.requiredAbility) && availableDestinations.contains(action.id)
+        switch experience {
+        case .active:
+            let allowedActions = HomeQuickAction.allActions.filter { action in
+                snapshot.hasAbility(action.requiredAbility) && availableDestinations.contains(action.id)
+            }
+            return .dashboard(allowedActions)
+        case .waitingVerification, .underReview, .revisionRequired, .rejected:
+            return .onboarding(step: snapshot.onboardingNextStep ?? experience.defaultOnboardingStep)
+        case .blockedUnknown:
+            return .restricted(reason: "Status keanggotaan belum aktif atau belum terverifikasi. Akses keuangan dibatasi.")
         }
-        return .dashboard(allowedActions)
     }
 
     static func onboardingTitle(for step: String) -> String {
