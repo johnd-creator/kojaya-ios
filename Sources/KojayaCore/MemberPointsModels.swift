@@ -122,11 +122,17 @@ struct PointHistoryPage: Decodable, Equatable, Sendable {
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         data = try container.decodeIfPresent([PointTransaction].self, forKey: .data) ?? []
-        let meta = try container.decodeIfPresent(LaravelPaginationMeta.self, forKey: .meta)
-        currentPage = meta?.currentPage ?? (try container.decodeIfPresent(Int.self, forKey: .currentPage) ?? 1)
-        lastPage = meta?.lastPage ?? (try container.decodeIfPresent(Int.self, forKey: .lastPage) ?? 1)
-        perPage = meta?.perPage ?? (try container.decodeIfPresent(Int.self, forKey: .perPage) ?? 15)
-        total = meta?.total ?? (try container.decodeIfPresent(Int.self, forKey: .total) ?? data.count)
+        if let meta = try container.decodeIfPresent(LaravelPaginationMeta.self, forKey: .meta) {
+            currentPage = meta.currentPage
+            lastPage = meta.lastPage
+            perPage = meta.perPage
+            total = meta.total
+        } else {
+            currentPage = try container.decodeIfPresent(Int.self, forKey: .currentPage) ?? 1
+            lastPage = try container.decodeIfPresent(Int.self, forKey: .lastPage) ?? 1
+            perPage = try container.decodeIfPresent(Int.self, forKey: .perPage) ?? 15
+            total = try container.decodeIfPresent(Int.self, forKey: .total) ?? data.count
+        }
     }
 }
 
