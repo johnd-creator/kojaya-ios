@@ -30,11 +30,13 @@ struct QAEnvironment: Equatable, Sendable {
         )
 
         guard let components = URLComponents(string: trimmed),
-              let url = components.url else {
+              let url = components.url,
+              let scheme = components.scheme?.lowercased(),
+              !scheme.isEmpty else {
             throw QAEnvironmentError.invalidURL
         }
 
-        guard components.scheme?.lowercased() == "https" else {
+        guard scheme == "https" else {
             throw QAEnvironmentError.insecureScheme
         }
 
