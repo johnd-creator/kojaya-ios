@@ -26,7 +26,7 @@ Pilih skema **Kojaya**, pilih simulator iPhone lalu tekan **⌘R**. Coba `demo@e
 | 2 | [Hari pertama](docs/onboarding.md) | Bisa menjalankan demo dan menemukan kode terkait |
 | 3 | [Arsitektur](docs/architecture.md) | Tahu tempat menaruh perubahan |
 | 4 | [Kontrak API](docs/api.md) | Bisa membedakan respons login dan sesi |
-| 5 | [Rencana kerja](docs/roadmap.md) | Mulai IOS-01 dengan data fiktif |
+| 5 | [Paket kerja P01–P06](docs/plan/README.md) dan [roadmap](docs/roadmap.md) | Mulai P01 dengan verifikasi logo dan gambar Android |
 | 6 | [Pengujian](docs/qa.md) | Punya bukti untuk review |
 
 Repo Android dan Laravel diperlukan saat memeriksa perubahan perilaku atau kontrak. Demo dan pengujian awal berdiri sendiri.

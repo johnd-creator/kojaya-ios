@@ -1,10 +1,10 @@
 # Rencana kerja Agy
 
-Mulai dari atas. Tandai selesai setelah bukti pengujian tersedia. Kode awal menyediakan formulir offline, payload minimal, dan pemeriksaan otomatis.
+Ikuti [urutan paket P01–P06](plan/README.md). Mulai dengan [P01 · Identitas dan aset](plan/P01-aset.md). Rincian teknis di bawah dimulai pada P02. Kode awal menyediakan formulir offline, payload minimal, dan pemeriksaan otomatis.
 
 ## IOS-01 · Decode respons login anggota
 
-Tugas pertama dapat dikerjakan tanpa akses server.
+Tugas pertama P02 dapat dikerjakan tanpa akses server.
 
 1. Buat `Tests/KojayaCoreTests/LoginResponseTests.swift` dan `Sources/KojayaCore/LoginResponse.swift`. Gunakan [kontrak](api.md).
 2. Uji potongan JSON sintetis ini untuk DTO minimal. Tambahkan kolom hanya sesuai kebutuhan layar.
