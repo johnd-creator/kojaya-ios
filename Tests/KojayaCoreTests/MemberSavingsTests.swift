@@ -4,6 +4,15 @@ import XCTest
 final class MemberSavingsTests: XCTestCase {
     private let decoder = JSONDecoder()
 
+    func testMalformedAmountsAndIncompleteSummariesAreNotDisplayedAsZero() throws {
+        for raw in ["25oops", "1,000", "1.2.3"] {
+            XCTAssertThrowsError(try decoder.decode(ExactDecimal.self, from: JSONEncoder().encode(raw)))
+        }
+        let incomplete = Data(#"{"data":{"total_balance":0}}"#.utf8)
+        XCTAssertThrowsError(try decoder.decode(SavingsSummaryResponse.self, from: incomplete))
+        XCTAssertTrue(RupiahFormatter.format(Decimal(string: "12500.25")!).contains(",25"))
+    }
+
     func testDecodeSavingsSummaryWithNumericAndStringDecimals() throws {
         let json = """
         {

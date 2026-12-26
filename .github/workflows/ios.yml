@@ -23,3 +23,9 @@ jobs:
           path: build/screenshots/*.png
           if-no-files-found: error
           retention-days: 7
+      - name: Compile the branded target with synthetic assets
+        run: |
+          python3 scripts/test_asset_catalog.py
+          xcodegen generate --spec project-branded.yml
+          xcodebuild -project Kojaya.xcodeproj -scheme Kojaya -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build -quiet

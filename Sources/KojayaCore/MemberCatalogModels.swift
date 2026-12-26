@@ -54,10 +54,8 @@ struct MemberCatalogItem: Identifiable, Decodable, Equatable, Sendable {
         }
         if let primaryPrice = try container.decodeIfPresent(ExactDecimal.self, forKey: .price)?.value {
             price = primaryPrice
-        } else if let sellingPrice = try container.decodeIfPresent(ExactDecimal.self, forKey: .sellingPrice)?.value {
-            price = sellingPrice
         } else {
-            price = 0
+            price = try container.decode(ExactDecimal.self, forKey: .sellingPrice).value
         }
         stock = try container.decodeIfPresent(Int.self, forKey: .stock)
         if let explicitAvailability = try container.decodeIfPresent(Bool.self, forKey: .isAvailable) {
@@ -65,7 +63,7 @@ struct MemberCatalogItem: Identifiable, Decodable, Equatable, Sendable {
         } else if let stock {
             isAvailable = stock > 0
         } else {
-            isAvailable = true
+            isAvailable = false
         }
     }
 }

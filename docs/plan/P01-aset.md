@@ -18,9 +18,21 @@ Checkout `F:/kojayaapp` pada `42d9856`. Di Mac gunakan checkout setara. Semua na
 | Transaksi | `home_transactions.webp` |
 | Toko | `home_store.webp` |
 | Saldo Toko | `home_store_credit.webp` |
-| Kandidat ikon aplikasi, cocokkan dahulu dengan launcher aktif | `branding/source/logo_k.png` dari root Android |
+| Ikon aplikasi sesuai bentuk K biru-hijau pada launcher adaptif | `branding/source/logo_k.png` dari root Android |
 
 Periksa `ui/components/KojayaGlass.kt` untuk KojayaBrandLogo dan `ui/member/home/DashboardScreen.kt` untuk pemetaan menu di bawah `app/src/main/java/com/kojaya/kojaya/`. Periksa juga pemanggil di LoginScreen, SplashScreen, MemberCardScreen dan LoyaltyScreen. Berkas lama bernama serupa tidak boleh menggantikan gambar aktif.
+
+## Build lokal bermerek
+
+Launcher aktif Android mengacu ke `mipmap/ic_launcher_foreground` melalui XML adaptif. Bentuknya cocok dengan `branding/source/logo_k.png`. Gambar Play Store lama memiliki desain berbeda. Gunakan sumber K biru-hijau dengan latar putih untuk ikon iOS.
+
+```sh
+export KOJAYA_ANDROID_ASSETS_DIR="$PWD/../kojayaapp"
+bash scripts/check.sh
+bash scripts/ui-test.sh
+```
+
+Skrip memeriksa hash, mengonversi ilustrasi WebP ke PNG di `build/Brand` dan membuat AppIcon 1024 x 1024 sebelum XcodeGen memuat `project-branded.yml`. Tes perangkat memeriksa logo dan sembilan ilustrasi melalui UIImage. Simpan screenshot bermerek di lingkungan privat. Untuk kembali ke demo, jalankan `unset KOJAYA_ANDROID_ASSETS_DIR` dan `bash scripts/check.sh`.
 
 ## Langkah
 
@@ -38,7 +50,7 @@ manifest="$PWD/docs/plan/android-assets.sha256"
 
 ## Bukti selesai
 
-- [ ] Semua 11 sumber cocok. Identitas launcher sudah diperiksa terpisah sebelum dipakai.
+- [x] Semua 11 sumber cocok. Identitas launcher sudah diperiksa terpisah sebelum dipakai.
 - [ ] Login bermerek menampilkan logo yang sama dengan Android dalam mode terang dan gelap, termasuk saat teks diperbesar.
-- [ ] Uji sumber hilang dan hash salah memakai fixture lokal. Checkout Android tetap utuh.
+- [x] Uji sumber hilang dan hash salah memakai fixture lokal. Checkout Android tetap utuh.
 - [ ] Build demo bersih dan build bermerek lulus. Diff publik bebas aset privat. Simpan bukti visual terbatas secara privat bila perlu.

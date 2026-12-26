@@ -18,6 +18,8 @@ open Kojaya.xcodeproj
 
 Pilih skema **Kojaya**, pilih simulator iPhone lalu tekan **⌘R**. Pilih skenario **Berhasil** dan coba `demo@example.org` dengan kata sandi fiktif. Buka Simpanan, kembali ke beranda lalu pilih **Keluar**. Ulangi dengan skenario **Timeout**.
 
+Untuk menjalankan alur otomatis dan mengambil screenshot demo di Mac, gunakan `bash scripts/ui-test.sh`. Lihat [petunjuk simulator dan QA](docs/qa.md) serta [build dengan aset Android](docs/plan/P01-aset.md).
+
 ## Jalur belajar Agy
 
 | Urutan | Panduan | Hasil |

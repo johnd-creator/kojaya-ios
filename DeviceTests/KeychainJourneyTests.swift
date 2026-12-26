@@ -1,7 +1,17 @@
 import XCTest
+import UIKit
 @testable import Kojaya
 
 final class KeychainJourneyTests: XCTestCase {
+    #if KOJAYA_BRANDED
+    @MainActor
+    func testEveryBrandedImageIsBundled() {
+        for asset in KojayaArtworkAsset.allCases {
+            XCTAssertNotNil(UIImage(named: asset.rawValue), asset.rawValue)
+        }
+    }
+    #endif
+
     @MainActor
     func testRestoreAndLogoutAcrossKeychainInstances() async throws {
         // Unique namespace keeps QA and unrelated simulator sessions untouched.

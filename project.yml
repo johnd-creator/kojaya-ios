@@ -10,10 +10,6 @@ targets:
     type: application
     platform: iOS
     sources: [Kojaya, Sources/KojayaCore]
-    postBuildScripts:
-      - name: Sync Verified Branded Assets
-        script: bash "${SRCROOT}/scripts/sync_branded_assets.sh"
-        basedOnDependencyAnalysis: false
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.example.kojaya.dev

@@ -4,6 +4,13 @@ import XCTest
 final class MemberStoreAndCoffeeTests: XCTestCase {
     private let decoder = JSONDecoder()
 
+    func testIncompleteProductDoesNotImplyFreeOrAvailable() throws {
+        let noPrice = Data(#"{"id":"demo","name":"Contoh","stock":1}"#.utf8)
+        XCTAssertThrowsError(try JSONDecoder().decode(MemberCatalogItem.self, from: noPrice))
+        let noStock = Data(#"{"id":"demo","name":"Contoh","price":15000}"#.utf8)
+        XCTAssertFalse(try JSONDecoder().decode(MemberCatalogItem.self, from: noStock).isAvailable)
+    }
+
     func testDecodeStoreCreditAccountPositiveAndNegative() throws {
         let positiveJSON = """
         {

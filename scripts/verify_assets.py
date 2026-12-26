@@ -16,6 +16,7 @@ import hashlib
 import json
 import pathlib
 import shutil
+import subprocess
 import sys
 
 
@@ -67,11 +68,10 @@ def build_xcassets(
 ) -> list[str]:
     """Generate an Xcode asset catalog containing verified logo and home artwork.
 
-    Launcher icon candidate (`branding/source/logo_k.png`) is verified for SHA-256
-    but excluded from runtime imagesets until launcher identity is confirmed.
+    Prepare PNG resources in the ignored build tree, never in the Android source.
     """
-    if xcassets_dir.exists():
-        shutil.rmtree(xcassets_dir)
+    if xcassets_dir.resolve() != DEFAULT_MANIFEST.parents[2] / "build/Brand/Kojaya.xcassets":
+        raise ValueError("Use the project build/Brand/Kojaya.xcassets directory")
     xcassets_dir.mkdir(parents=True, exist_ok=True)
     (xcassets_dir / "Contents.json").write_text(
         json.dumps({"info": {"author": "xcode", "version": 1}}, indent=2) + "\n",
@@ -81,18 +81,25 @@ def build_xcassets(
     created: list[str] = []
     for _, rel_path in entries:
         filename = pathlib.Path(rel_path).name
-        if filename == "logo_k.png":
-            continue
         stem = pathlib.Path(filename).stem
-        imageset_dir = xcassets_dir / f"{stem}.imageset"
+        icon = filename == "logo_k.png"
+        imageset_dir = xcassets_dir / ("AppIcon.appiconset" if icon else f"{stem}.imageset")
         imageset_dir.mkdir(parents=True, exist_ok=True)
         src = source_root / pathlib.PurePosixPath(rel_path)
-        shutil.copy2(src, imageset_dir / filename)
+        filename = stem + ".png"
+        target = imageset_dir / filename
+        if icon:
+            subprocess.run(["xcrun", "swift", "scripts/launcher.swift", str(src), str(target)], check=True)
+        elif src.suffix == ".webp":
+            subprocess.run(["sips", "-s", "format", "png", str(src), "--out", str(target)], check=True)
+        else:
+            shutil.copy2(src, target)
         contents = {
             "images": [
                 {
                     "filename": filename,
                     "idiom": "universal",
+                    **({"platform": "ios", "size": "1024x1024"} if icon else {"scale": "1x"}),
                 }
             ],
             "info": {"author": "xcode", "version": 1},

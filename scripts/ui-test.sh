@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-xcodegen generate
+bash scripts/sync_branded_assets.sh
 device=$(xcrun simctl list devices available -j | python3 -c '
 import json,sys
 phones = [d for runtime, devices in json.load(sys.stdin)["devices"].items()

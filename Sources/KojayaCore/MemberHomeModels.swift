@@ -130,7 +130,7 @@ enum RupiahFormatter {
         formatter.locale = Locale(identifier: "id_ID")
         formatter.currencyCode = "IDR"
         formatter.currencySymbol = "Rp"
-        formatter.maximumFractionDigits = 0
+        formatter.maximumFractionDigits = 2
         formatter.minimumFractionDigits = 0
         return formatter.string(from: amount as NSDecimalNumber) ?? "Rp\(amount)"
     }
