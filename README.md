@@ -2,7 +2,7 @@
 
 [![iOS](https://github.com/johnd-creator/kojaya-ios/actions/workflows/ios.yml/badge.svg)](https://github.com/johnd-creator/kojaya-ios/actions/workflows/ios.yml)
 
-Aplikasi native SwiftUI untuk layanan anggota koperasi Kojaya. Iterasi pertama berisi **demo login offline** untuk iPhone dengan iOS 17+. Gunakan data fiktif. Aplikasi belum menghubungi server, menyimpan sesi, atau mengakses saldo.
+Aplikasi SwiftUI untuk iPhone dengan iOS 17+. Mode bawaan menjalankan simulasi offline dari login sampai beranda dan layanan anggota dengan sesi dalam memori. Gunakan data fiktif. Mode QA terpisah memakai URLSession dan Keychain. Lihat [status paket dan batas pengujian](docs/plan/README.md).
 
 ## Jalankan di Mac
 
@@ -16,7 +16,7 @@ bash scripts/check.sh
 open Kojaya.xcodeproj
 ```
 
-Pilih skema **Kojaya**, pilih simulator iPhone lalu tekan **⌘R**. Coba `demo@example.org` dan kata sandi fiktif. Dialog menjelaskan bahwa sesi belum dibuat.
+Pilih skema **Kojaya**, pilih simulator iPhone lalu tekan **⌘R**. Pilih skenario **Berhasil** dan coba `demo@example.org` dengan kata sandi fiktif. Buka Simpanan, kembali ke beranda lalu pilih **Keluar**. Ulangi dengan skenario **Timeout**.
 
 ## Jalur belajar Agy
 

@@ -58,14 +58,9 @@ final class MemberFeatureStore: ObservableObject {
         do {
             let response = try await dataService.fetchDashboard(token: token)
             guard currentEpoch == epoch, !Task.isCancelled else { return }
-            guard let summary = response.data.summary else {
-                homeState = .empty
-                return
-            }
-            let memberName = response.data.member?.name ?? snapshot.user.name
             let experience = MemberLifecycleExperience.resolve(
-                memberStatus: response.data.member?.status ?? snapshot.memberStatus,
-                validationStatus: response.data.member?.validationStatus ?? snapshot.validationStatus
+                memberStatus: response.data.member?.status,
+                validationStatus: response.data.member?.validationStatus
             )
             guard experience == .active else {
                 if experience.isOnboarding {
@@ -75,6 +70,11 @@ final class MemberFeatureStore: ObservableObject {
                 }
                 return
             }
+            guard let summary = response.data.summary else {
+                homeState = .empty
+                return
+            }
+            let memberName = response.data.member?.name ?? snapshot.user.name
             homeState = .ready(
                 summary: MemberHomeSummary(
                     memberName: memberName,

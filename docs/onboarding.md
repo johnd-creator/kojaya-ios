@@ -5,7 +5,7 @@ Ikuti [setup Mac](../README.md). Di Windows, gunakan editor untuk Swift dan Mark
 ## Telusuri satu interaksi
 
 1. Buka [KojayaApp.swift](../Kojaya/KojayaApp.swift). Temukan layar yang dibuat saat aplikasi dibuka.
-2. Di [MemberLoginView](../Kojaya/Features/Auth/MemberLoginView.swift), ikuti tombol **Coba masuk** sampai fungsi `validate()`.
+2. Di [MemberLoginView](../Kojaya/Features/Auth/MemberLoginView.swift), ikuti tombol **Coba masuk** sampai fungsi `submit()` di [MemberLoginViewModel](../Sources/KojayaCore/MemberLoginViewModel.swift). Telusuri callback `onAuthenticated` di [MemberRootView](../Kojaya/Features/Root/MemberRootView.swift).
 3. Baca [MemberLogin](../Sources/KojayaCore/MemberLogin.swift). Mengapa spasi luar email dibuang tetapi spasi kata sandi dipertahankan? Lihat ekspektasi di [tes payload](../Tests/KojayaCoreTests/MemberLoginTests.swift).
 4. Jalankan `swift test --filter MemberLoginTests`. Tambahkan kasus baru seperti baris baru di tengah email. Pastikan tes menolak input tersebut.
 5. Ulangi [cek manual](qa.md) lalu mulai [P01 · Identitas dan aset](plan/P01-aset.md).

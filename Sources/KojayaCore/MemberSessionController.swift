@@ -33,12 +33,15 @@ final class MemberSessionController: ObservableObject {
     var currentGeneration: Int { generation }
 
     func activeToken() -> String? {
-        try? tokenStore.readToken()
+        guard case .active = status else { return nil }
+        return try? tokenStore.readToken()
     }
 
     /// Re-verifies persisted Bearer token AND actual member lifecycle status
     /// before exposing private or financial data.
     func restoreSession() async {
+        generation += 1
+        let requestGeneration = generation
         let token: String?
         do {
             token = try tokenStore.readToken()
@@ -52,8 +55,6 @@ final class MemberSessionController: ObservableObject {
             return
         }
 
-        generation += 1
-        let requestGeneration = generation
         lastLogoutNotice = nil
         status = .checking
 
@@ -226,25 +227,33 @@ final class MemberSessionController: ObservableObject {
     /// remote revocation could not be confirmed.
     @discardableResult
     func logout() async -> LogoutResult {
-        let existingToken = try? tokenStore.readToken()
         generation += 1
-        try? tokenStore.deleteToken()
+        let logoutGeneration = generation
+        let existingToken = Result { try tokenStore.readToken() }
+        var warnings: [String] = []
+        do {
+            try tokenStore.deleteToken()
+        } catch {
+            warnings.append("Sesi lokal belum dapat dihapus. Periksa penyimpanan perangkat sebelum membuka kembali aplikasi.")
+        }
+        lastLogoutNotice = warnings.first
         status = .signedOut
 
-        guard let token = existingToken,
-              !token.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            lastLogoutNotice = nil
-            return LogoutResult(remoteRevocationConfirmed: true, notice: nil)
-        }
-
+        let confirmed: Bool
         do {
-            try await sessionService.logout(token: token)
-            lastLogoutNotice = nil
-            return LogoutResult(remoteRevocationConfirmed: true, notice: nil)
+            if let token = try existingToken.get(),
+               !token.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                try await sessionService.logout(token: token)
+            }
+            confirmed = true
         } catch {
-            let notice = "Keluar di perangkat ini berhasil, tetapi pencabutan sesi di server belum dapat dikonfirmasi."
-            lastLogoutNotice = notice
-            return LogoutResult(remoteRevocationConfirmed: false, notice: notice)
+            confirmed = false
+            warnings.append("Pencabutan sesi di server belum dapat dikonfirmasi.")
         }
+        let notice = warnings.isEmpty ? nil : warnings.joined(separator: " ")
+        if generation == logoutGeneration {
+            lastLogoutNotice = notice
+        }
+        return LogoutResult(remoteRevocationConfirmed: confirmed, notice: notice)
     }
 }

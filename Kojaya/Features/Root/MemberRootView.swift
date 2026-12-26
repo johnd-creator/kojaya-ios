@@ -218,6 +218,12 @@ struct MemberRootView: View {
                 )
                 .navigationTitle(runtimeMode.environmentBadge ?? "Beranda")
                 .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Keluar", role: .destructive, action: logout)
+                            .accessibilityLabel("Keluar dari akun")
+                    }
+                }
                 .task(id: snapshot.user.id) {
                     await featureStore.loadHome(snapshot: snapshot, actions: actions)
                 }
