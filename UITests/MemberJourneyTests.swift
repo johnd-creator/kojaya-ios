@@ -24,6 +24,19 @@ final class MemberJourneyTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Total Saldo Simpanan"].waitForExistence(timeout: 10))
         capture("03-simpanan")
         app.navigationBars.buttons.element(boundBy: 0).tap()
+        let transactions = app.buttons["Transaksi"]
+        XCTAssertTrue(transactions.waitForExistence(timeout: 10))
+        if !transactions.isHittable { app.swipeUp() }
+        transactions.tap()
+        let next = app.buttons["Halaman berikutnya"]
+        XCTAssertTrue(next.waitForExistence(timeout: 10))
+        next.tap()
+        XCTAssertTrue(app.staticTexts["Halaman 2 dari 2"].waitForExistence(timeout: 10))
+        XCTAssertFalse(next.isEnabled)
+        capture("04-transaksi")
+        app.buttons["Halaman sebelumnya"].tap()
+        XCTAssertTrue(app.staticTexts["Halaman 1 dari 2"].waitForExistence(timeout: 10))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
         let logout = app.buttons["Keluar dari akun"]
         XCTAssertTrue(logout.waitForExistence(timeout: 10))
         logout.tap()

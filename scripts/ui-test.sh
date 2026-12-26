@@ -19,11 +19,13 @@ import json,sys,shutil
 root = Path(sys.argv[1])
 out = Path("build/screenshots")
 out.mkdir(exist_ok=True)
+names = ("01-login", "02-beranda", "03-simpanan", "04-transaksi")
+found = set()
 for test in json.loads((root/"manifest.json").read_text()):
     for item in test["attachments"]:
-        for name in ("01-login", "02-beranda", "03-simpanan"):
-            if item["suggestedHumanReadableName"].startswith(name):
+        for name in names:
+            if name in item["suggestedHumanReadableName"]:
                 shutil.copyfile(root/item["exportedFileName"], out/(name+".png"))
-for name in ("01-login", "02-beranda", "03-simpanan"):
-    assert (out/(name+".png")).is_file(), name
+                found.add(name)
+assert found == set(names), (found, names)
 PY

@@ -35,6 +35,47 @@ private final class StubDataHTTPClient: HTTPClient, @unchecked Sendable {
 }
 
 final class URLSessionMemberDataServiceTests: XCTestCase {
+    func testAllHistoryRequestsSendPageAndDecodeBothLaravelShapes() async throws {
+        let client = StubDataHTTPClient { request in
+            let url = try XCTUnwrap(request.url)
+            XCTAssertEqual(url.query, "page=2")
+            XCTAssertEqual(request.httpMethod, "GET")
+            let flat = url.path.hasSuffix("/ledger") || url.path.hasSuffix("/history")
+            let fields = #""current_page":2,"last_page":3,"per_page":15,"total":31"#
+            let body = flat ? #"{"data":[],\#(fields)}"# : #"{"data":[],"meta":{\#(fields)}}"#
+            return (Data(body.utf8), self.response(200, for: url))
+        }
+        let service = URLSessionMemberDataService(environment: try makeEnvironment(), httpClient: client)
+        let savings = try await service.fetchSavingsLedger(token: "demo", page: 2)
+        let dues = try await service.fetchDuesInvoices(token: "demo", page: 2)
+        let payments = try await service.fetchPayments(token: "demo", page: 2)
+        let loans = try await service.fetchLoans(token: "demo", page: 2)
+        let points = try await service.fetchPointsHistory(token: "demo", page: 2)
+        let transactions = try await service.fetchUnifiedTransactions(token: "demo", page: 2)
+        let notifications = try await service.fetchNotifications(token: "demo", page: 2)
+        XCTAssertEqual([savings.currentPage, dues.currentPage, payments.currentPage,
+                        loans.currentPage, points.currentPage], [2, 2, 2, 2, 2])
+        XCTAssertEqual(transactions.meta?.lastPage, 3)
+        XCTAssertEqual(notifications.meta?.currentPage, 2)
+    }
+
+    @MainActor
+    func testPageTransitionAndLogoutReset() async throws {
+        let store = MemberFeatureStore(dataService: SimulatedMemberDataService(),
+                                       tokenProvider: { "demo" }, onUnauthorized: { XCTFail() })
+        await store.loadTransactions()
+        let first = store.transactionsState
+        XCTAssertEqual(store.historyPages[.transactions]?.current, 1)
+        await store.loadTransactions(number: 2)
+        XCTAssertEqual(store.historyPages[.transactions]?.current, 2)
+        XCTAssertNotEqual(first, store.transactionsState)
+        store.reset()
+        XCTAssertTrue(store.historyPages.isEmpty)
+        XCTAssertEqual(store.transactionsState, .loading)
+        XCTAssertThrowsError(try HistoryPage(requested: 2, current: 1, last: 3))
+        XCTAssertThrowsError(try HistoryPage(requested: 3, current: 3, last: 2))
+    }
+
     private func makeEnvironment() throws -> QAEnvironment {
         try QAEnvironment(rawBaseURL: "https://qa.example.org", allowedHosts: ["qa.example.org"])
     }
@@ -130,7 +171,7 @@ final class URLSessionMemberDataServiceTests: XCTestCase {
             }
             let service = URLSessionMemberDataService(environment: env, httpClient: client)
             do {
-                _ = try await service.fetchLoans(token: "qa-token")
+                _ = try await service.fetchLoans(token: "qa-token", page: 1)
                 XCTFail("Expected \(expected) for status \(status)")
             } catch let error as MemberDataError {
                 XCTAssertEqual(error, expected)
@@ -148,7 +189,7 @@ final class URLSessionMemberDataServiceTests: XCTestCase {
         let service = URLSessionMemberDataService(environment: env, httpClient: client)
 
         do {
-            _ = try await service.fetchNotifications(token: "qa-token")
+            _ = try await service.fetchNotifications(token: "qa-token", page: 1)
             XCTFail("Expected timeout")
         } catch let error as MemberDataError {
             XCTAssertEqual(error, .timeout)

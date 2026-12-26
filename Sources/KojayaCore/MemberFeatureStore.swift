@@ -21,6 +21,7 @@ final class MemberFeatureStore: ObservableObject {
     private let dataService: any MemberDataService
     private let tokenProvider: () -> String?
     private let onUnauthorized: () -> Void
+    @Published private(set) var historyPages: [MemberHomeDestination: HistoryPage] = [:]
     private var epoch = 0
 
     init(
@@ -36,6 +37,7 @@ final class MemberFeatureStore: ObservableObject {
     /// Wipes every cached screen state immediately on logout, expiry, or account switch.
     func reset() {
         epoch += 1
+        historyPages.removeAll()
         homeState = .loading
         savingsState = .loading
         duesState = .loading
@@ -96,132 +98,156 @@ final class MemberFeatureStore: ObservableObject {
         }
     }
 
-    func loadSavings() async {
+    func loadSavings(number: Int = 1) async {
         guard let token = validToken() else { return }
+        historyPages[.savings] = nil
         let currentEpoch = epoch
         savingsState = .loading
 
         do {
             let summaryResponse = try await dataService.fetchSavingsSummary(token: token)
-            let ledgerPage = try await dataService.fetchSavingsLedger(token: token)
+            let ledgerPage = try await dataService.fetchSavingsLedger(token: token, page: number)
             guard currentEpoch == epoch, !Task.isCancelled else { return }
+            historyPages[.savings] = try HistoryPage(
+                requested: number, current: ledgerPage.currentPage, last: ledgerPage.lastPage
+            )
             savingsState = .ready(summary: summaryResponse.data, entries: ledgerPage.data)
         } catch let error as MemberDataError {
-            guard currentEpoch == epoch else { return }
+            guard currentEpoch == epoch, !Task.isCancelled else { return }
             if error == .unauthorized { onUnauthorized(); return }
             savingsState = error == .forbidden ? .restricted(error.userMessage) : .failed(error.userMessage)
         } catch is CancellationError {
             return
         } catch {
-            guard currentEpoch == epoch else { return }
+            guard currentEpoch == epoch, !Task.isCancelled else { return }
             savingsState = .failed(MemberDataError.unavailable.userMessage)
         }
     }
 
-    func loadDues() async {
+    func loadDues(number: Int = 1) async {
         guard let token = validToken() else { return }
+        historyPages[.dues] = nil
         let currentEpoch = epoch
         duesState = .loading
 
         do {
-            let page = try await dataService.fetchDuesInvoices(token: token)
+            let page = try await dataService.fetchDuesInvoices(token: token, page: number)
             guard currentEpoch == epoch, !Task.isCancelled else { return }
+            historyPages[.dues] = try HistoryPage(
+                requested: number, current: page.currentPage, last: page.lastPage
+            )
             duesState = page.data.isEmpty ? .empty : .ready(invoices: page.data)
         } catch let error as MemberDataError {
-            guard currentEpoch == epoch else { return }
+            guard currentEpoch == epoch, !Task.isCancelled else { return }
             if error == .unauthorized { onUnauthorized(); return }
             duesState = error == .forbidden ? .restricted(error.userMessage) : .failed(error.userMessage)
         } catch is CancellationError {
             return
         } catch {
-            guard currentEpoch == epoch else { return }
+            guard currentEpoch == epoch, !Task.isCancelled else { return }
             duesState = .failed(MemberDataError.unavailable.userMessage)
         }
     }
 
-    func loadPayments() async {
+    func loadPayments(number: Int = 1) async {
         guard let token = validToken() else { return }
+        historyPages[.payments] = nil
         let currentEpoch = epoch
         paymentsState = .loading
 
         do {
-            let page = try await dataService.fetchPayments(token: token)
+            let page = try await dataService.fetchPayments(token: token, page: number)
             guard currentEpoch == epoch, !Task.isCancelled else { return }
+            historyPages[.payments] = try HistoryPage(
+                requested: number, current: page.currentPage, last: page.lastPage
+            )
             paymentsState = page.data.isEmpty ? .empty : .ready(payments: page.data)
         } catch let error as MemberDataError {
-            guard currentEpoch == epoch else { return }
+            guard currentEpoch == epoch, !Task.isCancelled else { return }
             if error == .unauthorized { onUnauthorized(); return }
             paymentsState = error == .forbidden ? .restricted(error.userMessage) : .failed(error.userMessage)
         } catch is CancellationError {
             return
         } catch {
-            guard currentEpoch == epoch else { return }
+            guard currentEpoch == epoch, !Task.isCancelled else { return }
             paymentsState = .failed(MemberDataError.unavailable.userMessage)
         }
     }
 
-    func loadLoans() async {
+    func loadLoans(number: Int = 1) async {
         guard let token = validToken() else { return }
+        historyPages[.loans] = nil
         let currentEpoch = epoch
         loansState = .loading
 
         do {
-            let page = try await dataService.fetchLoans(token: token)
+            let page = try await dataService.fetchLoans(token: token, page: number)
             guard currentEpoch == epoch, !Task.isCancelled else { return }
+            historyPages[.loans] = try HistoryPage(
+                requested: number, current: page.currentPage, last: page.lastPage
+            )
             loansState = page.data.isEmpty ? .empty : .ready(loans: page.data)
         } catch let error as MemberDataError {
-            guard currentEpoch == epoch else { return }
+            guard currentEpoch == epoch, !Task.isCancelled else { return }
             if error == .unauthorized { onUnauthorized(); return }
             loansState = error == .forbidden ? .restricted(error.userMessage) : .failed(error.userMessage)
         } catch is CancellationError {
             return
         } catch {
-            guard currentEpoch == epoch else { return }
+            guard currentEpoch == epoch, !Task.isCancelled else { return }
             loansState = .failed(MemberDataError.unavailable.userMessage)
         }
     }
 
-    func loadPoints() async {
+    func loadPoints(number: Int = 1) async {
         guard let token = validToken() else { return }
+        historyPages[.points] = nil
         let currentEpoch = epoch
         pointsState = .loading
 
         do {
             let balance = try await dataService.fetchPointsBalance(token: token)
-            let history = try await dataService.fetchPointsHistory(token: token)
+            let history = try await dataService.fetchPointsHistory(token: token, page: number)
             guard currentEpoch == epoch, !Task.isCancelled else { return }
+            historyPages[.points] = try HistoryPage(
+                requested: number, current: history.currentPage, last: history.lastPage
+            )
             pointsState = .ready(balance: balance.data, history: history.data)
         } catch let error as MemberDataError {
-            guard currentEpoch == epoch else { return }
+            guard currentEpoch == epoch, !Task.isCancelled else { return }
             if error == .unauthorized { onUnauthorized(); return }
             pointsState = error == .forbidden ? .restricted(error.userMessage) : .failed(error.userMessage)
         } catch is CancellationError {
             return
         } catch {
-            guard currentEpoch == epoch else { return }
+            guard currentEpoch == epoch, !Task.isCancelled else { return }
             pointsState = .failed(MemberDataError.unavailable.userMessage)
         }
     }
 
-    func loadTransactions() async {
+    func loadTransactions(number: Int = 1) async {
         guard let token = validToken() else { return }
+        historyPages[.transactions] = nil
         let currentEpoch = epoch
         transactionsState = .loading
 
         do {
-            let response = try await dataService.fetchUnifiedTransactions(token: token)
+            let response = try await dataService.fetchUnifiedTransactions(token: token, page: number)
             guard currentEpoch == epoch, !Task.isCancelled else { return }
+            historyPages[.transactions] = try HistoryPage(
+                requested: number, current: response.meta?.currentPage ?? 1, last: response.meta?.lastPage ?? 1
+            )
             transactionsState = response.data.isEmpty
                 ? .empty
                 : .ready(summary: response.summary, transactions: response.data)
         } catch let error as MemberDataError {
-            guard currentEpoch == epoch else { return }
+            guard currentEpoch == epoch, !Task.isCancelled else { return }
             if error == .unauthorized { onUnauthorized(); return }
             transactionsState = error == .forbidden ? .restricted(error.userMessage) : .failed(error.userMessage)
         } catch is CancellationError {
             return
         } catch {
-            guard currentEpoch == epoch else { return }
+            guard currentEpoch == epoch, !Task.isCancelled else { return }
             transactionsState = .failed(MemberDataError.unavailable.userMessage)
         }
     }
@@ -310,23 +336,27 @@ final class MemberFeatureStore: ObservableObject {
         }
     }
 
-    func loadNotifications() async {
+    func loadNotifications(number: Int = 1) async {
         guard let token = validToken() else { return }
+        historyPages[.notifications] = nil
         let currentEpoch = epoch
         notificationsState = .loading
 
         do {
-            let response = try await dataService.fetchNotifications(token: token)
+            let response = try await dataService.fetchNotifications(token: token, page: number)
             guard currentEpoch == epoch, !Task.isCancelled else { return }
+            historyPages[.notifications] = try HistoryPage(
+                requested: number, current: response.meta?.currentPage ?? 1, last: response.meta?.lastPage ?? 1
+            )
             notificationsState = response.data.isEmpty ? .empty : .ready(items: response.data)
         } catch let error as MemberDataError {
-            guard currentEpoch == epoch else { return }
+            guard currentEpoch == epoch, !Task.isCancelled else { return }
             if error == .unauthorized { onUnauthorized(); return }
             notificationsState = error == .forbidden ? .restricted(error.userMessage) : .failed(error.userMessage)
         } catch is CancellationError {
             return
         } catch {
-            guard currentEpoch == epoch else { return }
+            guard currentEpoch == epoch, !Task.isCancelled else { return }
             notificationsState = .failed(MemberDataError.unavailable.userMessage)
         }
     }
