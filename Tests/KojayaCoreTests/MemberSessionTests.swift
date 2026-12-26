@@ -308,6 +308,93 @@ final class MemberSessionTests: XCTestCase {
         XCTAssertNotNil(controller.lastLogoutNotice)
     }
 
+    func testLateLogoutFailureDoesNotChangeNewAccount() async throws {
+        let started = SessionGate()
+        let finish = SessionGate()
+        let store = InMemoryTokenStore(initialToken: "old-fixture")
+        let service = StubSessionService(logoutHandler: { _ in
+            await started.open()
+            await finish.wait()
+            throw SessionServiceError.offline
+        })
+        let controller = MemberSessionController(tokenStore: store, sessionService: service)
+        let logout = Task { await controller.logout() }
+        await started.wait()
+        XCTAssertNil(try store.readToken())
+        try store.saveToken("new-fixture")
+        controller.didAuthenticate(with: try LoginResponse(
+            token: "new-fixture", abilities: ["member:read"],
+            user: SessionUser(id: 2, name: "Demo", email: "new@example.org"),
+            memberStatus: "ACTIVE", validationStatus: "ACTIVE"
+        ))
+        await finish.open()
+        let result = await logout.value
+        XCTAssertFalse(result.remoteRevocationConfirmed)
+        XCTAssertNil(controller.lastLogoutNotice)
+        XCTAssertEqual(controller.activeToken(), "new-fixture")
+    }
+
+    func testLogoutReportsStorageFailuresWithoutExposingResidualToken() async {
+        struct FailingStore: TokenStore {
+            let failsRead: Bool
+            func saveToken(_ token: String) throws {}
+            func readToken() throws -> String? {
+                if failsRead { throw TokenStoreError.encodingFailed }
+                return "residual-fixture"
+            }
+            func deleteToken() throws { throw TokenStoreError.storageFailure(status: -1) }
+        }
+        for failsRead in [true, false] {
+            let service = StubSessionService()
+            let controller = MemberSessionController(
+                tokenStore: FailingStore(failsRead: failsRead), sessionService: service
+            )
+            let result = await controller.logout()
+            XCTAssertEqual(result.remoteRevocationConfirmed, !failsRead)
+            XCTAssertEqual(service.logoutCount, failsRead ? 0 : 1)
+            XCTAssertNotNil(controller.lastLogoutNotice)
+            XCTAssertNil(controller.activeToken())
+            XCTAssertEqual(controller.status, .signedOut)
+        }
+    }
+
+    func testDashboardCannotReuseOldActiveStatusWhenVerificationIsMissing() async {
+        let service = StubRestoreDataService()
+        service.dashboardHandler = { _ in
+            MemberDashboardResponse(data: MemberDashboardPayload(
+                member: nil,
+                summary: MemberDashboardSummary(savingsBalance: 10, pendingInvoices: 0,
+                                                loanOutstanding: 0, unreadNotifications: 0)
+            ))
+        }
+        let store = MemberFeatureStore(dataService: service, tokenProvider: { "fixture" },
+                                       onUnauthorized: { XCTFail("Unexpected expiry") })
+        let snapshot = SessionSnapshot(
+            user: SessionUser(id: 1, name: "Demo", email: "demo@example.org"),
+            abilities: ["member:read"], memberStatus: "ACTIVE", validationStatus: "ACTIVE"
+        )
+        await store.loadHome(snapshot: snapshot, actions: [])
+        guard case .restricted = store.homeState else {
+            return XCTFail("Missing verification must hide financial data")
+        }
+    }
+
+    func testDashboardDistinguishesZeroFromMissingOrNullAmounts() throws {
+        let valid = #"{"savings_balance":"0.00","loan_outstanding":0,"pending_invoices":0}"#
+        let summary = try JSONDecoder().decode(MemberDashboardSummary.self, from: Data(valid.utf8))
+        XCTAssertEqual(summary.savingsBalance, 0)
+        XCTAssertEqual(summary.loanOutstanding, 0)
+        for key in ["savings_balance", "loan_outstanding", "pending_invoices"] {
+            var fields = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(valid.utf8)) as? [String: Any])
+            fields.removeValue(forKey: key)
+            let missing = try JSONSerialization.data(withJSONObject: fields)
+            XCTAssertThrowsError(try JSONDecoder().decode(MemberDashboardSummary.self, from: missing), key)
+            fields[key] = NSNull()
+            let null = try JSONSerialization.data(withJSONObject: fields)
+            XCTAssertThrowsError(try JSONDecoder().decode(MemberDashboardSummary.self, from: null), key)
+        }
+    }
+
     func testUnknownLifecycleStatusRestrictsAccess() throws {
         let controller = MemberSessionController(
             tokenStore: InMemoryTokenStore(),
@@ -331,8 +418,10 @@ final class MemberSessionTests: XCTestCase {
 
     func testLateRestoreFromOldAccountDoesNotOverwriteNewAccount() async throws {
         let gate = SessionGate()
+        let started = SessionGate()
         let store = InMemoryTokenStore(initialToken: "old-token")
         let service = StubSessionService(fetchHandler: { _ in
+            await started.open()
             await gate.wait()
             return SessionResponse(
                 user: SessionUser(id: 1, name: "Akun Lama", email: "old@example.org"),
@@ -348,7 +437,7 @@ final class MemberSessionTests: XCTestCase {
         let restoreTask = Task {
             await controller.restoreSession()
         }
-        try await Task.sleep(nanoseconds: 20_000_000)
+        await started.wait()
 
         let newAccountResponse = try LoginResponse(
             token: "new-token",

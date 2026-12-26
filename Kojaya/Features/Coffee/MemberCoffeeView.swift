@@ -105,7 +105,7 @@ struct MemberCoffeeView: View {
         MemberCoffeeView(
             state: .ready(items: [
                 MemberCatalogItem(
-                    id: 10,
+                    id: "coffee-preview-10",
                     name: "Es Kopi Susu Kojaya (simulasi)",
                     category: "Signature",
                     price: Decimal(string: "18000")!,

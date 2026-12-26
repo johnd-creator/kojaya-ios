@@ -109,10 +109,10 @@ struct MemberDashboardSummary: Decodable, Equatable, Sendable {
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        savingsBalance = try container.decodeIfPresent(ExactDecimal.self, forKey: .savingsBalance)?.value ?? 0
-        pendingInvoices = try container.decodeIfPresent(Int.self, forKey: .pendingInvoices) ?? 0
+        savingsBalance = try container.decode(ExactDecimal.self, forKey: .savingsBalance).value
+        pendingInvoices = try container.decode(Int.self, forKey: .pendingInvoices)
         activeLoans = try container.decodeIfPresent(Int.self, forKey: .activeLoans) ?? 0
-        loanOutstanding = try container.decodeIfPresent(ExactDecimal.self, forKey: .loanOutstanding)?.value ?? 0
+        loanOutstanding = try container.decode(ExactDecimal.self, forKey: .loanOutstanding).value
         pointsBalance = try container.decodeIfPresent(Int.self, forKey: .pointsBalance) ?? 0
         memberTier = try container.decodeIfPresent(String.self, forKey: .memberTier)
         unreadNotifications = try container.decodeIfPresent(Int.self, forKey: .unreadNotifications) ?? 0
