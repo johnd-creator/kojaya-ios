@@ -122,12 +122,12 @@ struct MemberHomeView: View {
                     HStack {
                         Text("Total Simpanan")
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.white.opacity(0.9))
                         Button {
                             balanceVisible.toggle()
                         } label: {
                             Image(systemName: balanceVisible ? "eye" : "eye.slash")
-                                .foregroundStyle(.secondary)
+                                .frame(width: 44, height: 44)
                         }
                         .accessibilityLabel(balanceVisible ? "Sembunyikan saldo" : "Tampilkan saldo")
                     }
@@ -150,11 +150,14 @@ struct MemberHomeView: View {
 
             Divider()
 
-            HStack {
+            let layout = dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+                : AnyLayout(HStackLayout())
+            layout {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Pinjaman")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.white.opacity(0.9))
                     Text(balanceVisible ? RupiahFormatter.format(summary.loanOutstanding) : "Rp •••••••")
                         .font(.subheadline.weight(.semibold))
                 }
@@ -162,14 +165,21 @@ struct MemberHomeView: View {
                 VStack(alignment: .trailing, spacing: 4) {
                     Text("Poin")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
-                    Text("Lihat di menu")
+                        .foregroundStyle(.white.opacity(0.9))
+                    Text(summary.pointsBalance.map { String($0) } ?? "Lihat di menu")
                         .font(.subheadline.weight(.semibold))
                 }
             }
         }
         .padding()
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
+        .foregroundStyle(.white)
+        .background(
+            LinearGradient(colors: [Color(red: 0.04, green: 0.30, blue: 0.20),
+                                    Color(red: 0.08, green: 0.42, blue: 0.24)],
+                           startPoint: .topLeading, endPoint: .bottomTrailing),
+            in: RoundedRectangle(cornerRadius: 20)
+        )
+        .environment(\.colorScheme, .dark)
     }
 
     private func duesCard(summary: MemberHomeSummary) -> some View {
@@ -208,7 +218,7 @@ struct MemberHomeView: View {
     }
 
     private func quickActionsSection(actions: [HomeQuickAction]) -> some View {
-        let columnCount = dynamicTypeSize.isAccessibilitySize ? 2 : 4
+        let columnCount = dynamicTypeSize.isAccessibilitySize ? 1 : (dynamicTypeSize >= .xxLarge ? 2 : 4)
         let columns = Array(repeating: GridItem(.flexible(), spacing: 8), count: columnCount)
 
         return VStack(alignment: .leading, spacing: 8) {
@@ -228,7 +238,7 @@ struct MemberHomeView: View {
                                 .font(.caption.weight(.medium))
                                 .foregroundStyle(.primary)
                                 .multilineTextAlignment(.center)
-                                .lineLimit(2)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                         .frame(maxWidth: .infinity, minHeight: 56)
                         .padding(.vertical, 8)
@@ -251,6 +261,7 @@ struct MemberHomeView: View {
                     memberStatusLabel: "Anggota Aktif · Simulasi",
                     savingsBalance: Decimal(string: "1250000")!,
                     loanOutstanding: Decimal(string: "500000")!,
+                    pointsBalance: 320,
                     pendingInvoices: 1,
                     unreadNotifications: 2
                 ),

@@ -259,57 +259,33 @@ struct MemberRootView: View {
     ) -> some View {
         switch destination {
         case .savings:
-            MemberSavingsView(
-                state: featureStore.savingsState,
-                onRetry: { Task { await featureStore.loadSavings() } }
-            )
-            .task(id: snapshot.user.id) {
-                await featureStore.loadSavings()
+            HistoryScreen(page: featureStore.historyPages[.savings], load: featureStore.loadSavings) { retry in
+                MemberSavingsView(state: featureStore.savingsState, onRetry: retry)
             }
 
         case .dues:
-            MemberDuesView(
-                state: featureStore.duesState,
-                onRetry: { Task { await featureStore.loadDues() } }
-            )
-            .task(id: snapshot.user.id) {
-                await featureStore.loadDues()
+            HistoryScreen(page: featureStore.historyPages[.dues], load: featureStore.loadDues) { retry in
+                MemberDuesView(state: featureStore.duesState, onRetry: retry)
             }
 
         case .payments:
-            MemberPaymentsView(
-                state: featureStore.paymentsState,
-                onRetry: { Task { await featureStore.loadPayments() } }
-            )
-            .task(id: snapshot.user.id) {
-                await featureStore.loadPayments()
+            HistoryScreen(page: featureStore.historyPages[.payments], load: featureStore.loadPayments) { retry in
+                MemberPaymentsView(state: featureStore.paymentsState, onRetry: retry)
             }
 
         case .loans:
-            MemberLoansView(
-                state: featureStore.loansState,
-                onRetry: { Task { await featureStore.loadLoans() } }
-            )
-            .task(id: snapshot.user.id) {
-                await featureStore.loadLoans()
+            HistoryScreen(page: featureStore.historyPages[.loans], load: featureStore.loadLoans) { retry in
+                MemberLoansView(state: featureStore.loansState, onRetry: retry)
             }
 
         case .points:
-            MemberPointsView(
-                state: featureStore.pointsState,
-                onRetry: { Task { await featureStore.loadPoints() } }
-            )
-            .task(id: snapshot.user.id) {
-                await featureStore.loadPoints()
+            HistoryScreen(page: featureStore.historyPages[.points], load: featureStore.loadPoints) { retry in
+                MemberPointsView(state: featureStore.pointsState, onRetry: retry)
             }
 
         case .transactions:
-            MemberTransactionsView(
-                state: featureStore.transactionsState,
-                onRetry: { Task { await featureStore.loadTransactions() } }
-            )
-            .task(id: snapshot.user.id) {
-                await featureStore.loadTransactions()
+            HistoryScreen(page: featureStore.historyPages[.transactions], load: featureStore.loadTransactions) { retry in
+                MemberTransactionsView(state: featureStore.transactionsState, onRetry: retry)
             }
 
         case .store:
@@ -340,12 +316,8 @@ struct MemberRootView: View {
             }
 
         case .notifications:
-            MemberNotificationsView(
-                state: featureStore.notificationsState,
-                onRetry: { Task { await featureStore.loadNotifications() } }
-            )
-            .task(id: snapshot.user.id) {
-                await featureStore.loadNotifications()
+            HistoryScreen(page: featureStore.historyPages[.notifications], load: featureStore.loadNotifications) { retry in
+                MemberNotificationsView(state: featureStore.notificationsState, onRetry: retry)
             }
 
         case .profile:

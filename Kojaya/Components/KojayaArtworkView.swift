@@ -6,26 +6,18 @@ import UIKit
 /// Renders decorative Kojaya home artwork from verified local assets.
 ///
 /// Always hidden from VoiceOver; button labels carry the accessible meaning.
-/// Unbranded CI builds leave space without substituting emoji or system icons.
+/// Unbranded demos collapse the slot instead of reserving a blank image.
 struct KojayaArtworkView: View {
     let asset: KojayaArtworkAsset
     let size: CGFloat
 
     var body: some View {
-        Group {
-            #if canImport(UIKit)
-            if let image = UIImage(named: asset.rawValue) {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFit()
-            } else {
-                Color.clear
-            }
-            #else
-            Color.clear
-            #endif
+        if let image = UIImage(named: asset.rawValue) {
+            Image(uiImage: image)
+                .resizable()
+                .scaledToFit()
+                .frame(width: size, height: size)
+                .accessibilityHidden(true)
         }
-        .frame(width: size, height: size)
-        .accessibilityHidden(true)
     }
 }

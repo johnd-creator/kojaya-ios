@@ -75,7 +75,7 @@ struct MemberDashboardSummary: Decodable, Equatable, Sendable {
     let pendingInvoices: Int
     let activeLoans: Int
     let loanOutstanding: Decimal
-    let pointsBalance: Int
+    let pointsBalance: Int?
     let memberTier: String?
     let unreadNotifications: Int
 
@@ -113,7 +113,7 @@ struct MemberDashboardSummary: Decodable, Equatable, Sendable {
         pendingInvoices = try container.decode(Int.self, forKey: .pendingInvoices)
         activeLoans = try container.decodeIfPresent(Int.self, forKey: .activeLoans) ?? 0
         loanOutstanding = try container.decode(ExactDecimal.self, forKey: .loanOutstanding).value
-        pointsBalance = try container.decodeIfPresent(Int.self, forKey: .pointsBalance) ?? 0
+        pointsBalance = try container.decodeIfPresent(Int.self, forKey: .pointsBalance)
         memberTier = try container.decodeIfPresent(String.self, forKey: .memberTier)
         unreadNotifications = try container.decodeIfPresent(Int.self, forKey: .unreadNotifications) ?? 0
     }

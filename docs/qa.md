@@ -1,6 +1,16 @@
 # Pemeriksaan sebelum merge
 
-Jalankan `bash scripts/check.sh` di Mac. Skrip menjalankan XCTest lewat Swift Package Manager, membuat proyek Xcode, lalu membangun aplikasi Debug untuk simulator tanpa signing. [GitHub Actions](../.github/workflows/ios.yml) menjalankan perintah yang sama. Build ini tidak membuka layar secara otomatis.
+Jalankan `bash scripts/check.sh` di Mac. Skrip menjalankan XCTest lewat Swift Package Manager, membuat proyek Xcode, lalu membangun aplikasi Debug untuk simulator tanpa signing. [GitHub Actions](../.github/workflows/ios.yml) menjalankan perintah yang sama. Selanjutnya `bash scripts/ui-test.sh` menjalankan aplikasi di simulator, menguji Keychain dengan data sintetis, dan menyimpan screenshot di `build/screenshots/`. CI mengunggah gambar demo sebagai artefak `demo-ios` selama tujuh hari. Build [bermerek](plan/P01-aset.md) hanya menggunakan sumber lokal terverifikasi.
+
+## Pengujian QA
+
+Konfigurasikan variabel lingkungan Run pada skema Debug lokal di Xcode. Isi `KOJAYA_QA_BASE_URL` dengan origin HTTPS QA yang disetujui tim atau URL berakhiran `/api/`. Isi `KOJAYA_QA_ALLOWED_HOSTS` dengan nama host QA tanpa skema atau path. Biarkan keduanya kosong untuk simulasi. Jangan masukkan kredensial ke skema, repo atau artefak.
+
+Pastikan penanda Mode QA tampil. Login memakai akun uji, tutup dan buka ulang, periksa sesi, lalu logout dan pastikan akun lama tidak kembali. Respons 200 dari session-capabilities dan 401 dari session tanpa token hanya membuktikan ketersediaan endpoint dan penolakan akses anonim.
+
+## Riwayat
+
+Simpanan, iuran, pembayaran, pinjaman, poin, transaksi dan notifikasi memakai parameter `page`. Buka Transaksi pada demo. Pindah dari transaksi toko di halaman pertama ke pembayaran simpanan di halaman kedua, lalu kembali. Periksa batas tombol, pengulangan halaman setelah gangguan koneksi dan pembersihan posisi saat logout. Uji format metadata Laravel datar dan bersarang dengan `swift test --filter URLSessionMemberDataServiceTests`.
 
 ## Cek manual demo
 

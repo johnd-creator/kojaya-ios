@@ -2,6 +2,13 @@ import XCTest
 @testable import KojayaCore
 
 final class QAEnvironmentTests: XCTestCase {
+    func testAndroidStyleBaseDoesNotDuplicateAPIPath() throws {
+        let env = try QAEnvironment(rawBaseURL: "https://qa.example.org/api/", allowedHosts: ["qa.example.org"])
+        XCTAssertEqual(env.sessionURL.path, "/api/auth/session")
+        XCTAssertEqual(env.memberAPIURL(pathSegments: ["member", "dashboard"]).path, "/api/v1/member/dashboard")
+        XCTAssertThrowsError(try QAEnvironment(rawBaseURL: "https://qa.example.org/other", allowedHosts: ["qa.example.org"]))
+    }
+
     func testAcceptsAllowlistedHTTPSHostAndBuildsLoginURL() throws {
         let env = try QAEnvironment(
             rawBaseURL: "https://qa.example.org/",

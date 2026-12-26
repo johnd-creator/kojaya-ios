@@ -81,10 +81,10 @@ struct UnifiedTransactionsSummary: Decodable, Equatable, Sendable {
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        totalCount = try container.decodeIfPresent(Int.self, forKey: .totalCount) ?? 0
+        totalCount = try container.decode(Int.self, forKey: .totalCount)
         posCount = try container.decodeIfPresent(Int.self, forKey: .posCount) ?? 0
         paymentCount = try container.decodeIfPresent(Int.self, forKey: .paymentCount) ?? 0
-        totalAmount = try container.decodeIfPresent(ExactDecimal.self, forKey: .totalAmount)?.value ?? 0
+        totalAmount = try container.decode(ExactDecimal.self, forKey: .totalAmount).value
     }
 }
 

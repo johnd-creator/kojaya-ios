@@ -16,7 +16,8 @@ struct ExactDecimal: Decodable, Equatable, Sendable {
         }
         if let stringValue = try? container.decode(String.self) {
             let trimmed = stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
-            if let decimal = Decimal(string: trimmed, locale: Locale(identifier: "en_US_POSIX")) {
+            if trimmed.range(of: #"^-?[0-9]+(?:\.[0-9]+)?$"#, options: .regularExpression) != nil,
+               let decimal = Decimal(string: trimmed, locale: Locale(identifier: "en_US_POSIX")) {
                 self.value = decimal
                 return
             }
@@ -64,9 +65,9 @@ struct SavingsSummary: Decodable, Equatable, Sendable {
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         totalBalance = try container.decode(ExactDecimal.self, forKey: .totalBalance).value
-        totalPaid = try container.decodeIfPresent(ExactDecimal.self, forKey: .totalPaid)?.value ?? 0
-        pendingInvoices = try container.decodeIfPresent(Int.self, forKey: .pendingInvoices) ?? 0
-        pendingInvoiceAmount = try container.decodeIfPresent(ExactDecimal.self, forKey: .pendingInvoiceAmount)?.value ?? 0
+        totalPaid = try container.decode(ExactDecimal.self, forKey: .totalPaid).value
+        pendingInvoices = try container.decode(Int.self, forKey: .pendingInvoices)
+        pendingInvoiceAmount = try container.decode(ExactDecimal.self, forKey: .pendingInvoiceAmount).value
     }
 }
 
@@ -142,9 +143,9 @@ struct SavingsLedgerEntry: Identifiable, Decodable, Equatable, Sendable {
         contributionType = try container.decodeIfPresent(SavingsContributionType.self, forKey: .contributionType)
         description = try container.decodeIfPresent(String.self, forKey: .description)
         postedAt = try container.decodeIfPresent(String.self, forKey: .postedAt)
-        debit = try container.decodeIfPresent(ExactDecimal.self, forKey: .debit)?.value ?? 0
-        credit = try container.decodeIfPresent(ExactDecimal.self, forKey: .credit)?.value ?? 0
-        balanceDelta = try container.decodeIfPresent(ExactDecimal.self, forKey: .balanceDelta)?.value ?? 0
+        debit = try container.decode(ExactDecimal.self, forKey: .debit).value
+        credit = try container.decode(ExactDecimal.self, forKey: .credit).value
+        balanceDelta = try container.decode(ExactDecimal.self, forKey: .balanceDelta).value
     }
 }
 

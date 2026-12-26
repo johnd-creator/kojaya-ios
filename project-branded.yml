@@ -1,0 +1,15 @@
+include:
+  - project.yml
+targets:
+  Kojaya:
+    sources:
+      - path: build/Brand/Kojaya.xcassets
+        buildPhase: resources
+    settings:
+      base:
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) KOJAYA_BRANDED"
+  KojayaDeviceTests:
+    settings:
+      base:
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) KOJAYA_BRANDED"

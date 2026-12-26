@@ -89,18 +89,18 @@ private final class StubRestoreDataService: MemberDataService, @unchecked Sendab
     }
 
     func fetchSavingsSummary(token: String) async throws -> SavingsSummaryResponse { throw MemberDataError.unavailable }
-    func fetchSavingsLedger(token: String) async throws -> SavingsLedgerPage { throw MemberDataError.unavailable }
-    func fetchDuesInvoices(token: String) async throws -> MemberInvoicePage { throw MemberDataError.unavailable }
-    func fetchPayments(token: String) async throws -> MemberPaymentPage { throw MemberDataError.unavailable }
-    func fetchLoans(token: String) async throws -> MemberLoanPage { throw MemberDataError.unavailable }
+    func fetchSavingsLedger(token: String, page: Int) async throws -> SavingsLedgerPage { throw MemberDataError.unavailable }
+    func fetchDuesInvoices(token: String, page: Int) async throws -> MemberInvoicePage { throw MemberDataError.unavailable }
+    func fetchPayments(token: String, page: Int) async throws -> MemberPaymentPage { throw MemberDataError.unavailable }
+    func fetchLoans(token: String, page: Int) async throws -> MemberLoanPage { throw MemberDataError.unavailable }
     func fetchPointsBalance(token: String) async throws -> PointsBalanceResponse { throw MemberDataError.unavailable }
-    func fetchPointsHistory(token: String) async throws -> PointHistoryPage { throw MemberDataError.unavailable }
-    func fetchUnifiedTransactions(token: String) async throws -> UnifiedTransactionsResponse { throw MemberDataError.unavailable }
+    func fetchPointsHistory(token: String, page: Int) async throws -> PointHistoryPage { throw MemberDataError.unavailable }
+    func fetchUnifiedTransactions(token: String, page: Int) async throws -> UnifiedTransactionsResponse { throw MemberDataError.unavailable }
     func fetchStoreCatalog(token: String) async throws -> MemberCatalogResponse { throw MemberDataError.unavailable }
     func fetchStoreAccountSummary(token: String) async throws -> MemberStoreAccountResponse { throw MemberDataError.unavailable }
     func fetchCoffeeMenu(token: String) async throws -> MemberCatalogResponse { throw MemberDataError.unavailable }
     func fetchProfile(token: String) async throws -> MemberProfileResponse { throw MemberDataError.unavailable }
-    func fetchNotifications(token: String) async throws -> MemberNotificationsResponse { throw MemberDataError.unavailable }
+    func fetchNotifications(token: String, page: Int) async throws -> MemberNotificationsResponse { throw MemberDataError.unavailable }
 }
 
 @MainActor

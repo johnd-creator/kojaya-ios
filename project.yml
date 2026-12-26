@@ -10,10 +10,6 @@ targets:
     type: application
     platform: iOS
     sources: [Kojaya, Sources/KojayaCore]
-    postBuildScripts:
-      - name: Sync Verified Branded Assets
-        script: bash "${SRCROOT}/scripts/sync_branded_assets.sh"
-        basedOnDependencyAnalysis: false
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.example.kojaya.dev
@@ -22,3 +18,33 @@ targets:
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_CFBundleDisplayName: Kojaya Demo
         TARGETED_DEVICE_FAMILY: "1"
+  KojayaDeviceTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [DeviceTests]
+    dependencies:
+      - target: Kojaya
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.kojaya.dev.devicetests
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Kojaya.app/Kojaya"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+  KojayaUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: Kojaya
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.kojaya.dev.uitests
+        TEST_TARGET_NAME: Kojaya
+schemes:
+  Kojaya:
+    build:
+      targets:
+        Kojaya: all
+    test:
+      targets: [KojayaDeviceTests, KojayaUITests]

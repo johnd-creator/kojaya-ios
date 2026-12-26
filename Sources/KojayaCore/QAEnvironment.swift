@@ -53,7 +53,12 @@ struct QAEnvironment: Equatable, Sendable {
             throw QAEnvironmentError.hostNotAllowed
         }
 
-        self.baseURL = url
+        // Accept the Android-style /api/ base without adding a second /api.
+        guard ["", "/", "/api", "/api/"].contains(components.percentEncodedPath),
+              let origin = URL(string: "/", relativeTo: url)?.absoluteURL else {
+            throw QAEnvironmentError.unexpectedURLComponents
+        }
+        self.baseURL = origin
         self.allowedHosts = normalizedAllowlist
     }
 

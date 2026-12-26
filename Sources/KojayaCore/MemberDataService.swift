@@ -56,6 +56,12 @@ struct MemberCatalogResponse: Decodable, Equatable, Sendable {
 /// Wrapper matching paginated or array notification responses.
 struct MemberNotificationsResponse: Decodable, Equatable, Sendable {
     let data: [MemberNotificationItem]
+    let meta: LaravelPaginationMeta?
+
+    init(data: [MemberNotificationItem], meta: LaravelPaginationMeta? = nil) {
+        self.data = data
+        self.meta = meta
+    }
 }
 
 /// Read-only member data boundary covering P06A-P06D GET endpoints.
@@ -64,18 +70,18 @@ struct MemberNotificationsResponse: Decodable, Equatable, Sendable {
 protocol MemberDataService: Sendable {
     func fetchDashboard(token: String) async throws -> MemberDashboardResponse
     func fetchSavingsSummary(token: String) async throws -> SavingsSummaryResponse
-    func fetchSavingsLedger(token: String) async throws -> SavingsLedgerPage
-    func fetchDuesInvoices(token: String) async throws -> MemberInvoicePage
-    func fetchPayments(token: String) async throws -> MemberPaymentPage
-    func fetchLoans(token: String) async throws -> MemberLoanPage
+    func fetchSavingsLedger(token: String, page: Int) async throws -> SavingsLedgerPage
+    func fetchDuesInvoices(token: String, page: Int) async throws -> MemberInvoicePage
+    func fetchPayments(token: String, page: Int) async throws -> MemberPaymentPage
+    func fetchLoans(token: String, page: Int) async throws -> MemberLoanPage
     func fetchPointsBalance(token: String) async throws -> PointsBalanceResponse
-    func fetchPointsHistory(token: String) async throws -> PointHistoryPage
-    func fetchUnifiedTransactions(token: String) async throws -> UnifiedTransactionsResponse
+    func fetchPointsHistory(token: String, page: Int) async throws -> PointHistoryPage
+    func fetchUnifiedTransactions(token: String, page: Int) async throws -> UnifiedTransactionsResponse
     func fetchStoreCatalog(token: String) async throws -> MemberCatalogResponse
     func fetchStoreAccountSummary(token: String) async throws -> MemberStoreAccountResponse
     func fetchCoffeeMenu(token: String) async throws -> MemberCatalogResponse
     func fetchProfile(token: String) async throws -> MemberProfileResponse
-    func fetchNotifications(token: String) async throws -> MemberNotificationsResponse
+    func fetchNotifications(token: String, page: Int) async throws -> MemberNotificationsResponse
 }
 
 /// URLSession-backed read-only member data service restricted to an allowlisted QA host.
@@ -106,32 +112,32 @@ final class URLSessionMemberDataService: MemberDataService, @unchecked Sendable 
         try await get(path: ["member", "savings", "summary"], token: token)
     }
 
-    func fetchSavingsLedger(token: String) async throws -> SavingsLedgerPage {
-        try await get(path: ["member", "savings", "ledger"], token: token)
+    func fetchSavingsLedger(token: String, page: Int) async throws -> SavingsLedgerPage {
+        try await get(path: ["member", "savings", "ledger"], token: token, page: page)
     }
 
-    func fetchDuesInvoices(token: String) async throws -> MemberInvoicePage {
-        try await get(path: ["member", "dues", "invoices"], token: token)
+    func fetchDuesInvoices(token: String, page: Int) async throws -> MemberInvoicePage {
+        try await get(path: ["member", "dues", "invoices"], token: token, page: page)
     }
 
-    func fetchPayments(token: String) async throws -> MemberPaymentPage {
-        try await get(path: ["member", "payments"], token: token)
+    func fetchPayments(token: String, page: Int) async throws -> MemberPaymentPage {
+        try await get(path: ["member", "payments"], token: token, page: page)
     }
 
-    func fetchLoans(token: String) async throws -> MemberLoanPage {
-        try await get(path: ["member", "loans"], token: token)
+    func fetchLoans(token: String, page: Int) async throws -> MemberLoanPage {
+        try await get(path: ["member", "loans"], token: token, page: page)
     }
 
     func fetchPointsBalance(token: String) async throws -> PointsBalanceResponse {
         try await get(path: ["points", "balance"], token: token)
     }
 
-    func fetchPointsHistory(token: String) async throws -> PointHistoryPage {
-        try await get(path: ["points", "history"], token: token)
+    func fetchPointsHistory(token: String, page: Int) async throws -> PointHistoryPage {
+        try await get(path: ["points", "history"], token: token, page: page)
     }
 
-    func fetchUnifiedTransactions(token: String) async throws -> UnifiedTransactionsResponse {
-        try await get(path: ["member", "transactions", "unified"], token: token)
+    func fetchUnifiedTransactions(token: String, page: Int) async throws -> UnifiedTransactionsResponse {
+        try await get(path: ["member", "transactions", "unified"], token: token, page: page)
     }
 
     func fetchStoreCatalog(token: String) async throws -> MemberCatalogResponse {
@@ -150,16 +156,21 @@ final class URLSessionMemberDataService: MemberDataService, @unchecked Sendable 
         try await get(path: ["member", "profile"], token: token)
     }
 
-    func fetchNotifications(token: String) async throws -> MemberNotificationsResponse {
-        try await get(path: ["member", "notifications"], token: token)
+    func fetchNotifications(token: String, page: Int) async throws -> MemberNotificationsResponse {
+        try await get(path: ["member", "notifications"], token: token, page: page)
     }
 
-    private func get<T: Decodable>(path: [String], token: String) async throws -> T {
+    private func get<T: Decodable>(path: [String], token: String, page: Int? = nil) async throws -> T {
         guard !token.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw MemberDataError.unauthorized
         }
 
-        var request = URLRequest(url: environment.memberAPIURL(pathSegments: path))
+        var url = environment.memberAPIURL(pathSegments: path)
+        if let page {
+            guard page > 0 else { throw MemberDataError.invalidResponse }
+            url.append(queryItems: [URLQueryItem(name: "page", value: String(page))])
+        }
+        var request = URLRequest(url: url)
         request.httpMethod = "GET"
         request.timeoutInterval = timeoutInterval
         request.setValue("application/json", forHTTPHeaderField: "Accept")

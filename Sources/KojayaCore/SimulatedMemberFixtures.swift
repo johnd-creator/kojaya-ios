@@ -25,6 +25,7 @@ enum SimulatedMemberFixtures {
             memberStatusLabel: "Anggota Aktif · Simulasi",
             savingsBalance: Decimal(string: "1250000")!,
             loanOutstanding: Decimal(string: "500000")!,
+            pointsBalance: pointsBalance.totalPoints,
             pendingInvoices: 1,
             unreadNotifications: 1
         )
@@ -318,7 +319,7 @@ struct SimulatedMemberDataService: MemberDataService {
         SavingsSummaryResponse(data: SimulatedMemberFixtures.savingsSummary)
     }
 
-    func fetchSavingsLedger(token: String) async throws -> SavingsLedgerPage {
+    func fetchSavingsLedger(token: String, page: Int) async throws -> SavingsLedgerPage {
         SavingsLedgerPage(
             data: SimulatedMemberFixtures.savingsEntries,
             currentPage: 1,
@@ -328,7 +329,7 @@ struct SimulatedMemberDataService: MemberDataService {
         )
     }
 
-    func fetchDuesInvoices(token: String) async throws -> MemberInvoicePage {
+    func fetchDuesInvoices(token: String, page: Int) async throws -> MemberInvoicePage {
         MemberInvoicePage(
             data: SimulatedMemberFixtures.duesInvoices,
             currentPage: 1,
@@ -338,7 +339,7 @@ struct SimulatedMemberDataService: MemberDataService {
         )
     }
 
-    func fetchPayments(token: String) async throws -> MemberPaymentPage {
+    func fetchPayments(token: String, page: Int) async throws -> MemberPaymentPage {
         MemberPaymentPage(
             data: SimulatedMemberFixtures.payments,
             currentPage: 1,
@@ -348,7 +349,7 @@ struct SimulatedMemberDataService: MemberDataService {
         )
     }
 
-    func fetchLoans(token: String) async throws -> MemberLoanPage {
+    func fetchLoans(token: String, page: Int) async throws -> MemberLoanPage {
         MemberLoanPage(
             data: SimulatedMemberFixtures.loans,
             currentPage: 1,
@@ -362,7 +363,7 @@ struct SimulatedMemberDataService: MemberDataService {
         PointsBalanceResponse(success: true, data: SimulatedMemberFixtures.pointsBalance)
     }
 
-    func fetchPointsHistory(token: String) async throws -> PointHistoryPage {
+    func fetchPointsHistory(token: String, page: Int) async throws -> PointHistoryPage {
         PointHistoryPage(
             data: SimulatedMemberFixtures.pointHistory,
             currentPage: 1,
@@ -372,11 +373,13 @@ struct SimulatedMemberDataService: MemberDataService {
         )
     }
 
-    func fetchUnifiedTransactions(token: String) async throws -> UnifiedTransactionsResponse {
-        UnifiedTransactionsResponse(
-            data: SimulatedMemberFixtures.transactions,
+    func fetchUnifiedTransactions(token: String, page: Int) async throws -> UnifiedTransactionsResponse {
+        let items = SimulatedMemberFixtures.transactions
+        guard (1...items.count).contains(page) else { throw MemberDataError.invalidResponse }
+        return UnifiedTransactionsResponse(
+            data: [items[page - 1]],
             summary: SimulatedMemberFixtures.transactionsSummary,
-            meta: nil
+            meta: LaravelPaginationMeta(currentPage: page, lastPage: items.count, perPage: 1, total: items.count)
         )
     }
 
@@ -407,7 +410,7 @@ struct SimulatedMemberDataService: MemberDataService {
         return MemberProfileResponse(data: SimulatedMemberFixtures.profileBundle(for: user))
     }
 
-    func fetchNotifications(token: String) async throws -> MemberNotificationsResponse {
+    func fetchNotifications(token: String, page: Int) async throws -> MemberNotificationsResponse {
         MemberNotificationsResponse(data: SimulatedMemberFixtures.notifications)
     }
 }

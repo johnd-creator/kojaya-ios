@@ -15,14 +15,14 @@ Ambil **satu paket** per sesi. Setiap paket dapat dipecah menjadi beberapa PR ke
 
 | Paket | Sudah ada | Bukti atau pekerjaan berikutnya |
 | --- | --- | --- |
-| P01 | Verifikasi 11 hash dan skrip bundel aset lokal | Periksa ikon launcher, hasil build bermerek, gambar terang dan gelap, serta VoiceOver di Mac |
+| P01 | Verifikasi 11 hash, identifikasi launcher dan katalog Xcode | Periksa hasil build bermerek dengan sumber privat, gambar terang dan gelap, serta VoiceOver di Mac |
 | P02 | DTO, simulasi sukses dan gagal, pencegahan submit ganda, tes pembatalan dan login ulang | [Uji alur UI offline](../qa.md) dari keyboard sampai logout |
 | P03 | Konfigurasi QA, URLSession, pemetaan error dan Keychain | Validasi konfigurasi di build QA lokal, login akun uji dan cek log perangkat |
-| P04 | Restore, pemeriksaan lifecycle, logout dan isolasi respons akun lama | Uji Keychain perangkat, buka ulang, pencabutan server dan ganti akun QA |
+| P04 | Restore, pemeriksaan lifecycle, logout dan isolasi respons akun lama | Uji Keychain iPhone fisik, buka ulang, pencabutan server dan ganti akun QA |
 | P05 | Beranda, pemetaan menu, pembatasan status dan validasi ringkasan | Bandingkan sembilan ilustrasi, aksesibilitas dan navigasi iPhone kecil dengan Android |
-| P06 | Layar baca saja, layanan simulasi dan adaptor HTTP untuk P06A–D | Uji kontrak per layar di QA. Tambahkan pemuatan halaman berikutnya untuk riwayat yang masih mengambil halaman pertama |
+| P06 | Layar baca saja, adaptor HTTP dan navigasi halaman di tujuh riwayat | Uji data anggota QA per layar dan perubahan jumlah halaman saat data berubah |
 
-CI menjalankan unit test dan kompilasi aplikasi untuk simulator. CI belum menjalankan interaksi layar, verifikasi visual bermerek atau pengujian akun QA.
+CI mencakup unit test, simulator, Keychain, alur UI offline dan kompilasi katalog sintetis. Bukti visual dengan aset privat dan sesi akun QA memerlukan pengujian terpisah.
 
 ## Cara menjalankan
 
