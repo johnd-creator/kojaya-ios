@@ -122,7 +122,7 @@ struct MemberHomeView: View {
                     HStack {
                         Text("Total Simpanan")
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.white.opacity(0.9))
                         Button {
                             balanceVisible.toggle()
                         } label: {
@@ -157,7 +157,7 @@ struct MemberHomeView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Pinjaman")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.white.opacity(0.9))
                     Text(balanceVisible ? RupiahFormatter.format(summary.loanOutstanding) : "Rp •••••••")
                         .font(.subheadline.weight(.semibold))
                 }
@@ -165,8 +165,8 @@ struct MemberHomeView: View {
                 VStack(alignment: .trailing, spacing: 4) {
                     Text("Poin")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
-                    Text("Lihat di menu")
+                        .foregroundStyle(.white.opacity(0.9))
+                    Text(summary.pointsBalance.map { String($0) } ?? "Lihat di menu")
                         .font(.subheadline.weight(.semibold))
                 }
             }
@@ -261,6 +261,7 @@ struct MemberHomeView: View {
                     memberStatusLabel: "Anggota Aktif · Simulasi",
                     savingsBalance: Decimal(string: "1250000")!,
                     loanOutstanding: Decimal(string: "500000")!,
+                    pointsBalance: 320,
                     pendingInvoices: 1,
                     unreadNotifications: 2
                 ),

@@ -83,6 +83,7 @@ final class MemberFeatureStore: ObservableObject {
                     memberStatusLabel: "Anggota Aktif",
                     savingsBalance: summary.savingsBalance,
                     loanOutstanding: summary.loanOutstanding,
+                    pointsBalance: summary.pointsBalance,
                     pendingInvoices: summary.pendingInvoices,
                     unreadNotifications: summary.unreadNotifications
                 ),

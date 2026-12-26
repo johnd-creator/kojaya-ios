@@ -25,6 +25,7 @@ enum SimulatedMemberFixtures {
             memberStatusLabel: "Anggota Aktif · Simulasi",
             savingsBalance: Decimal(string: "1250000")!,
             loanOutstanding: Decimal(string: "500000")!,
+            pointsBalance: pointsBalance.totalPoints,
             pendingInvoices: 1,
             unreadNotifications: 1
         )

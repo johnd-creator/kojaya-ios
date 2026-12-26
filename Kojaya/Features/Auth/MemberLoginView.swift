@@ -84,6 +84,7 @@ struct MemberLoginView: View {
                     if let issueText = fieldIssueMessage {
                         Label(issueText, systemImage: "exclamationmark.circle")
                             .foregroundStyle(.red)
+                            .accessibilityIdentifier("login.validation")
                     }
                 }
 

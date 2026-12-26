@@ -56,6 +56,7 @@ struct MemberHomeSummary: Equatable, Sendable {
     let memberStatusLabel: String
     let savingsBalance: Decimal
     let loanOutstanding: Decimal
+    let pointsBalance: Int?
     let pendingInvoices: Int
     let unreadNotifications: Int
 }

@@ -2,6 +2,23 @@ import XCTest
 
 final class MemberJourneyTests: XCTestCase {
     @MainActor
+    func testLargeTextValidation() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL",
+                               "-AppleInterfaceStyle", "Dark"]
+        app.launch()
+        let email = app.textFields.firstMatch
+        XCTAssertTrue(email.waitForExistence(timeout: 30))
+        let submit = app.buttons["Coba masuk"]
+        if !submit.isHittable { app.swipeUp() }
+        submit.tap()
+        let error = app.descendants(matching: .any)["login.validation"]
+        XCTAssertTrue(error.waitForExistence(timeout: 10))
+        XCTAssertTrue(error.label.contains("Periksa alamat email"))
+    }
+
+    @MainActor
     func testOfflineJourney() throws {
         continueAfterFailure = false
         let app = XCUIApplication()
