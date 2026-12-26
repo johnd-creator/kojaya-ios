@@ -10,12 +10,15 @@ final class MemberJourneyTests: XCTestCase {
         app.launch()
         let email = app.textFields.firstMatch
         XCTAssertTrue(email.waitForExistence(timeout: 30))
-        let submit = app.buttons["Coba masuk"]
-        if !submit.isHittable { app.swipeUp() }
-        submit.tap()
-        let error = app.descendants(matching: .any)["login.validation"]
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Demo offline'")).firstMatch.exists)
+        let password = app.secureTextFields.firstMatch
+        if !password.isHittable { app.swipeUp() }
+        password.tap()
+        password.typeText("contoh123\n")
+        let error = app.descendants(matching: .any).matching(identifier: "login.validation").firstMatch
         XCTAssertTrue(error.waitForExistence(timeout: 10))
-        XCTAssertTrue(error.label.contains("Periksa alamat email"))
+        XCTAssertEqual(error.label, "Periksa alamat email.")
+        capture("05-validasi")
     }
 
     @MainActor
