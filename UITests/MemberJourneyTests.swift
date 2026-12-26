@@ -6,7 +6,7 @@ final class MemberJourneyTests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL",
-                               "-AppleInterfaceStyle", "Dark"]
+                               "-KojayaDarkPreview"]
         app.launch()
         let email = app.textFields.firstMatch
         XCTAssertTrue(email.waitForExistence(timeout: 30))
@@ -18,6 +18,13 @@ final class MemberJourneyTests: XCTestCase {
         let error = app.descendants(matching: .any).matching(identifier: "login.validation").firstMatch
         XCTAssertTrue(error.waitForExistence(timeout: 10))
         XCTAssertEqual(error.label, "Periksa alamat email.")
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
+        let visible = NSPredicate { _, _ in
+            error.frame.minY > 0 && error.frame.maxY <= keyboard.frame.minY + 1
+        }
+        let position = XCTNSPredicateExpectation(predicate: visible, object: error)
+        XCTAssertEqual(XCTWaiter.wait(for: [position], timeout: 5), .completed)
         capture("05-validasi")
     }
 

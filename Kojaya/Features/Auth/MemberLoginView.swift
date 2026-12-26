@@ -4,6 +4,7 @@ struct MemberLoginView: View {
     @StateObject private var viewModel: MemberLoginViewModel
     @State private var scenario: SimulatedLoginScenario = .success
     @FocusState private var field: Field?
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private let environmentBadge: String?
     private let showsSimulationPicker: Bool
     private let loginNotice: String?
@@ -81,12 +82,8 @@ struct MemberLoginView: View {
                             viewModel.clearFieldIssue(for: .missingPassword)
                         }
 
-                    if let issueText = fieldIssueMessage {
-                        Label(issueText, systemImage: "exclamationmark.circle")
-                            .foregroundStyle(.red)
-                            .accessibilityElement(children: .ignore)
-                            .accessibilityLabel(issueText)
-                            .accessibilityIdentifier("login.validation")
+                    if !dynamicTypeSize.isAccessibilitySize, let issueText = fieldIssueMessage {
+                        validationMessage(issueText)
                     }
                 }
 
@@ -140,6 +137,17 @@ struct MemberLoginView: View {
                 .disabled(viewModel.isLoading)
                 .listRowBackground(Color.clear)
             }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if dynamicTypeSize.isAccessibilitySize, let issueText = fieldIssueMessage {
+                    validationMessage(issueText)
+                        .font(.callout)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal)
+                        .padding(.vertical, 8)
+                        .background(.regularMaterial)
+                }
+            }
             .onChange(of: viewModel.fieldIssue) { _, issue in
                 switch issue {
                 case .invalidEmail:
@@ -182,6 +190,14 @@ struct MemberLoginView: View {
                 )
             }
         }
+    }
+
+    private func validationMessage(_ message: String) -> some View {
+        Label(message, systemImage: "exclamationmark.circle")
+            .foregroundStyle(.red)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(message)
+            .accessibilityIdentifier("login.validation")
     }
 
     private var fieldIssueMessage: String? {

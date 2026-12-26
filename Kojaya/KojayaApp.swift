@@ -18,6 +18,9 @@ struct KojayaApp: App {
         WindowGroup {
             MemberRootView(runtimeMode: runtimeMode)
                 .tint(colorScheme == .dark ? .mint : KojayaBrandColor.primaryGreen)
+                #if DEBUG && targetEnvironment(simulator)
+                .preferredColorScheme(ProcessInfo.processInfo.arguments.contains("-KojayaDarkPreview") ? .dark : nil)
+                #endif
         }
     }
 }
